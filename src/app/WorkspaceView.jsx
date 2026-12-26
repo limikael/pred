@@ -11,7 +11,25 @@ import {
 	Tabs,
 	Text,
 } from '@mantine/core';
-import { IconFile, IconFolder, IconFolders, IconTerminal2, IconX } from '@tabler/icons-react';
+import {
+	IconFile,
+	IconFolder,
+	IconFolders,
+	IconTerminal2,
+	IconX,
+} from '@tabler/icons-react';
+
+const icons = {
+	file: IconFile,
+	folder: IconFolder,
+	folders: IconFolders,
+	terminal: IconTerminal2,
+};
+
+function IconByName({ name, size = 16, stroke = 1.7 }) {
+	const Icon = icons[name];
+	return Icon ? <Icon size={size} stroke={stroke} /> : null;
+}
 
 function FileTree({ items, activeTabId, onSelect, openFolders, onToggleFolder }) {
 	return items.map((item) => {
@@ -52,11 +70,6 @@ function FileTree({ items, activeTabId, onSelect, openFolders, onToggleFolder })
 			/>
 		);
 	});
-}
-
-function MenuItemIcon({ id }) {
-	if (id === 'open-shell') return <IconTerminal2 size={16} />;
-	return null;
 }
 
 export default function WorkspaceView({
@@ -117,7 +130,7 @@ export default function WorkspaceView({
 							{menuItems.map((item) => (
 								<Menu.Item
 									key={item.id}
-									leftSection={<MenuItemIcon id={item.id} />}
+									leftSection={<IconByName name={item.icon} />}
 									onClick={() => onMenuAction(item.id)}
 								>
 									{item.label}
@@ -153,7 +166,7 @@ export default function WorkspaceView({
 								key={tab.id}
 								component="div"
 								value={tab.id}
-								leftSection={<IconFile size={14} stroke={1.7} />}
+								leftSection={<IconByName name={tab.icon} size={14} />}
 								rightSection={(
 									<ActionIcon
 										variant="subtle"
