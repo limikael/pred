@@ -10,13 +10,12 @@
   "author": "",
   "license": "ISC",
   "packageManager": "pnpm@10.28.2",
-  "devDependencies": {
-  },
   "dependencies": {
-    "vite": "^8.4.6",
+    "@lifo-sh/core": "^0.11.1",
     "@mantine/core": "^9.9.2",
     "@tabler/icons-react": "^3.62.0",
     "react": "^19.3.1",
-    "react-dom": "^19.3.1"
+    "react-dom": "^19.3.1",
+    "vite": "^8.4.6"
   }
 }

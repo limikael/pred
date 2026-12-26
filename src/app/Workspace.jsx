@@ -1,31 +1,8 @@
-import { useState } from 'react';
-import { Stack, Text } from '@mantine/core';
+import { useEffect, useState } from 'react';
+import { Center, Loader, Stack, Text } from '@mantine/core';
 import WorkspaceView from './WorkspaceView.jsx';
-
-const files = [
-	{
-		id: 'src',
-		label: 'src',
-		children: [
-			{
-				id: 'src/app',
-				label: 'app',
-				children: [
-					{ label: 'Workspace.jsx', path: 'src/app/Workspace.jsx' },
-					{ label: 'WorkspaceView.jsx', path: 'src/app/WorkspaceView.jsx' },
-					{ label: 'main.jsx', path: 'src/app/main.jsx' },
-				],
-			},
-		],
-	},
-	{ label: 'index.html', path: 'index.html' },
-	{ label: 'package.json', path: 'package.json' },
-];
-
-const initialTabs = [
-	{ id: 'src/app/Workspace.jsx', label: 'Workspace.jsx', type: 'file', icon: 'file', path: 'src/app/Workspace.jsx' },
-	{ id: 'src/app/main.jsx', label: 'main.jsx', type: 'file', icon: 'file', path: 'src/app/main.jsx' },
-];
+import Project from "../project/Project.js";
+import { useEventUpdate } from '../utils/react-util.jsx';
 
 function FileEditorPanel({ path }) {
 	return (
@@ -45,8 +22,22 @@ function ShellPanel() {
 }
 
 export default function Workspace() {
-	const [tabs, setTabs] = useState(initialTabs);
-	const [activeTabId, setActiveTabId] = useState(initialTabs[0].id);
+	const [project] = useState(() => new Project());
+	const [tabs, setTabs] = useState([]);
+	const [activeTabId, setActiveTabId] = useState();
+	useEventUpdate(project, 'change');
+
+	useEffect(() => {
+		project.init();
+	}, [project]);
+
+	if (project.readyState !== 'running') {
+		return (
+			<Center h="100dvh">
+				<Loader aria-label="Loading project" />
+			</Center>
+		);
+	}
 
 	const openFile = (file) => {
 		const tab = { id: file.path, label: file.label, type: 'file', icon: 'file', path: file.path };
@@ -83,7 +74,7 @@ export default function Workspace() {
 
 	return (
 		<WorkspaceView
-			files={files}
+			files={project.getFiles()}
 			tabs={tabs}
 			activeTabId={activeTabId}
 			menuItems={menuItems}
