@@ -1,0 +1,193 @@
+import { useState } from 'react';
+import {
+	ActionIcon,
+	AppShell,
+	Burger,
+	Group,
+	Menu,
+	NavLink,
+	ScrollArea,
+	Stack,
+	Tabs,
+	Text,
+} from '@mantine/core';
+import { IconFile, IconFolder, IconFolders, IconTerminal2, IconX } from '@tabler/icons-react';
+
+function FileTree({ items, activeTabId, onSelect, openFolders, onToggleFolder }) {
+	return items.map((item) => {
+		if (item.children) {
+			const opened = openFolders[item.id] ?? true;
+			return (
+				<NavLink
+					key={item.id}
+					label={item.label}
+					leftSection={<IconFolder size={16} stroke={1.7} />}
+					opened={opened}
+					onChange={(nextOpened) => onToggleFolder(item.id, nextOpened)}
+					variant="subtle"
+					px="xs"
+					radius="sm"
+				>
+					<FileTree
+						items={item.children}
+						activeTabId={activeTabId}
+						onSelect={onSelect}
+						openFolders={openFolders}
+						onToggleFolder={onToggleFolder}
+					/>
+				</NavLink>
+			);
+		}
+
+		return (
+			<NavLink
+				key={item.path}
+				label={item.label}
+				leftSection={<IconFile size={16} stroke={1.7} />}
+				active={activeTabId === item.path}
+				variant="light"
+				px="xs"
+				radius="sm"
+				onClick={() => onSelect(item.path)}
+			/>
+		);
+	});
+}
+
+function MenuItemIcon({ id }) {
+	if (id === 'open-shell') return <IconTerminal2 size={16} />;
+	return null;
+}
+
+export default function WorkspaceView({
+	files,
+	tabs,
+	activeTabId,
+	menuItems,
+	onOpenFile,
+	onSelectTab,
+	onCloseTab,
+	onMenuAction,
+}) {
+	const [sidebarOpened, setSidebarOpened] = useState(false);
+	const [toolsMenuOpened, setToolsMenuOpened] = useState(false);
+	const [openFolders, setOpenFolders] = useState({});
+
+	const selectFile = (path) => {
+		onOpenFile(path);
+		setSidebarOpened(false);
+	};
+
+	const toggleFolder = (id, opened) => {
+		setOpenFolders((current) => ({ ...current, [id]: opened }));
+	};
+
+	const closeTab = (event, path) => {
+		event.stopPropagation();
+		onCloseTab(path);
+	};
+
+	return (
+		<AppShell
+			header={{ height: 48 }}
+			navbar={{ width: 248, breakpoint: 'sm', collapsed: { mobile: !sidebarOpened } }}
+			padding={0}
+		>
+			<AppShell.Header>
+				<Group h="100%" px="md" justify="space-between">
+					<Group gap="sm">
+						<ActionIcon
+							variant="subtle"
+							color="gray"
+							hiddenFrom="sm"
+							aria-label="Open file explorer"
+							onClick={() => setSidebarOpened((value) => !value)}
+						>
+							<IconFolders size={18} />
+						</ActionIcon>
+						<Text fw={700} size="sm">Pred</Text>
+						<Text size="xs" c="dimmed">/</Text>
+						<Text size="xs" c="dimmed">workspace</Text>
+					</Group>
+					<Menu opened={toolsMenuOpened} onChange={setToolsMenuOpened} position="bottom-end" shadow="md" width={190}>
+						<Menu.Target>
+							<Burger opened={toolsMenuOpened} size="sm" aria-label="Open tools menu" />
+						</Menu.Target>
+						<Menu.Dropdown>
+							{menuItems.map((item) => (
+								<Menu.Item
+									key={item.id}
+									leftSection={<MenuItemIcon id={item.id} />}
+									onClick={() => onMenuAction(item.id)}
+								>
+									{item.label}
+								</Menu.Item>
+							))}
+						</Menu.Dropdown>
+					</Menu>
+				</Group>
+			</AppShell.Header>
+
+			<AppShell.Navbar p="xs">
+				<AppShell.Section px="xs" py="sm">
+					<Text size="xs" fw={600} c="dimmed" tt="uppercase">Explorer</Text>
+				</AppShell.Section>
+				<AppShell.Section grow component={ScrollArea}>
+					<Stack gap={0}>
+						<FileTree
+							items={files}
+							activeTabId={activeTabId}
+							onSelect={selectFile}
+							openFolders={openFolders}
+							onToggleFolder={toggleFolder}
+						/>
+					</Stack>
+				</AppShell.Section>
+			</AppShell.Navbar>
+
+			<AppShell.Main>
+				<Tabs value={activeTabId} onChange={(value) => onSelectTab(value ?? '')} variant="default">
+					<Tabs.List px="sm" style={{ minHeight: 40 }}>
+						{tabs.map((tabId) => (
+							<Tabs.Tab
+								key={tabId}
+								component="div"
+								value={tabId}
+								leftSection={<IconFile size={14} stroke={1.7} />}
+								rightSection={(
+									<ActionIcon
+										variant="subtle"
+										color="gray"
+										size="xs"
+										aria-label={`Close ${tabId === 'shell' ? 'Shell' : tabId.split('/').at(-1)}`}
+										onClick={(event) => closeTab(event, tabId)}
+									>
+										<IconX size={12} />
+									</ActionIcon>
+								)}
+							>
+								{tabId === 'shell' ? 'Shell' : tabId.split('/').at(-1)}
+							</Tabs.Tab>
+						))}
+					</Tabs.List>
+
+					{tabs.map((tabId) => (
+						<Tabs.Panel key={tabId} value={tabId}>
+							{tabId === 'shell' ? (
+								<Stack gap="xs" p="lg" style={{ fontFamily: 'monospace' }}>
+									<Text size="sm" c="dimmed">Shell</Text>
+									<Text size="sm">$ <Text span c="dimmed">Ready for commands</Text></Text>
+								</Stack>
+							) : (
+								<Stack gap="xs" p="lg">
+									<Text size="sm" c="dimmed">{tabId}</Text>
+									<Text size="sm" c="dimmed">Editor workspace</Text>
+								</Stack>
+							)}
+						</Tabs.Panel>
+					))}
+				</Tabs>
+			</AppShell.Main>
+		</AppShell>
+	);
+}
