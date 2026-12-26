@@ -34,7 +34,7 @@ function IconByName({ name, size = 16, stroke = 1.7 }) {
 function FileTree({ items, activeTabId, onSelect, openFolders, onToggleFolder }) {
 	return items.map((item) => {
 		if (item.children) {
-			const opened = openFolders[item.id] ?? true;
+			const opened = openFolders[item.id] ?? false;
 			return (
 				<NavLink
 					key={item.id}
