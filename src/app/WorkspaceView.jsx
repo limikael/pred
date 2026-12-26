@@ -48,7 +48,7 @@ function FileTree({ items, activeTabId, onSelect, openFolders, onToggleFolder })
 				variant="light"
 				px="xs"
 				radius="sm"
-				onClick={() => onSelect(item.path)}
+				onClick={() => onSelect(item)}
 			/>
 		);
 	});
@@ -73,8 +73,8 @@ export default function WorkspaceView({
 	const [toolsMenuOpened, setToolsMenuOpened] = useState(false);
 	const [openFolders, setOpenFolders] = useState({});
 
-	const selectFile = (path) => {
-		onOpenFile(path);
+	const selectFile = (file) => {
+		onOpenFile(file);
 		setSidebarOpened(false);
 	};
 
@@ -148,39 +148,39 @@ export default function WorkspaceView({
 			<AppShell.Main>
 				<Tabs value={activeTabId} onChange={(value) => onSelectTab(value ?? '')} variant="default">
 					<Tabs.List px="sm" style={{ minHeight: 40 }}>
-						{tabs.map((tabId) => (
+					{tabs.map((tab) => (
 							<Tabs.Tab
-								key={tabId}
+								key={tab.id}
 								component="div"
-								value={tabId}
+								value={tab.id}
 								leftSection={<IconFile size={14} stroke={1.7} />}
 								rightSection={(
 									<ActionIcon
 										variant="subtle"
 										color="gray"
 										size="xs"
-										aria-label={`Close ${tabId === 'shell' ? 'Shell' : tabId.split('/').at(-1)}`}
-										onClick={(event) => closeTab(event, tabId)}
+										aria-label={`Close ${tab.label}`}
+										onClick={(event) => closeTab(event, tab.id)}
 									>
 										<IconX size={12} />
 									</ActionIcon>
 								)}
 							>
-								{tabId === 'shell' ? 'Shell' : tabId.split('/').at(-1)}
+								{tab.label}
 							</Tabs.Tab>
 						))}
 					</Tabs.List>
 
-					{tabs.map((tabId) => (
-						<Tabs.Panel key={tabId} value={tabId}>
-							{tabId === 'shell' ? (
+					{tabs.map((tab) => (
+						<Tabs.Panel key={tab.id} value={tab.id}>
+							{tab.type === 'shell' ? (
 								<Stack gap="xs" p="lg" style={{ fontFamily: 'monospace' }}>
 									<Text size="sm" c="dimmed">Shell</Text>
 									<Text size="sm">$ <Text span c="dimmed">Ready for commands</Text></Text>
 								</Stack>
 							) : (
 								<Stack gap="xs" p="lg">
-									<Text size="sm" c="dimmed">{tabId}</Text>
+										<Text size="sm" c="dimmed">{tab.path}</Text>
 									<Text size="sm" c="dimmed">Editor workspace</Text>
 								</Stack>
 							)}

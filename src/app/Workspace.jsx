@@ -21,26 +21,31 @@ const files = [
 	{ label: 'package.json', path: 'package.json' },
 ];
 
-const initialTabs = ['src/app/Workspace.jsx', 'src/app/main.jsx'];
+const initialTabs = [
+	{ id: 'src/app/Workspace.jsx', label: 'Workspace.jsx', type: 'file', path: 'src/app/Workspace.jsx' },
+	{ id: 'src/app/main.jsx', label: 'main.jsx', type: 'file', path: 'src/app/main.jsx' },
+];
 
 export default function Workspace() {
 	const [tabs, setTabs] = useState(initialTabs);
-	const [activeTabId, setActiveTabId] = useState(initialTabs[0]);
+	const [activeTabId, setActiveTabId] = useState(initialTabs[0].id);
 
-	const openFile = (path) => {
-		setTabs((current) => (current.includes(path) ? current : [...current, path]));
-		setActiveTabId(path);
+	const openFile = (file) => {
+		const tab = { id: file.path, label: file.label, type: 'file', path: file.path };
+		setTabs((current) => (current.some((item) => item.id === tab.id) ? current : [...current, tab]));
+		setActiveTabId(tab.id);
 	};
 
 	const openShell = () => {
-		setTabs((current) => (current.includes('shell') ? current : [...current, 'shell']));
-		setActiveTabId('shell');
+		const tab = { id: 'shell', label: 'Shell', type: 'shell' };
+		setTabs((current) => (current.some((item) => item.id === tab.id) ? current : [...current, tab]));
+		setActiveTabId(tab.id);
 	};
 
-	const closeTab = (path) => {
-		const remaining = tabs.filter((tab) => tab !== path);
+	const closeTab = (tabId) => {
+		const remaining = tabs.filter((tab) => tab.id !== tabId);
 		setTabs(remaining);
-		if (activeTabId === path) setActiveTabId(remaining.at(-1) ?? '');
+		if (activeTabId === tabId) setActiveTabId(remaining.at(-1)?.id ?? '');
 	};
 
 	const menuItems = [
