@@ -81,6 +81,7 @@ export default function WorkspaceView({
 	onSelectTab,
 	onCloseTab,
 	onMenuAction,
+	children,
 }) {
 	const [sidebarOpened, setSidebarOpened] = useState(false);
 	const [toolsMenuOpened, setToolsMenuOpened] = useState(false);
@@ -158,8 +159,21 @@ export default function WorkspaceView({
 				</AppShell.Section>
 			</AppShell.Navbar>
 
-			<AppShell.Main>
-				<Tabs value={activeTabId} onChange={(value) => onSelectTab(value ?? '')} variant="default">
+			<AppShell.Main
+				style={{
+					height: '100dvh',
+					display: 'flex',
+					flexDirection: 'column',
+					minHeight: 0,
+					overflow: 'hidden',
+				}}
+			>
+				<Tabs
+					value={activeTabId}
+					onChange={(value) => onSelectTab(value ?? '')}
+					variant="default"
+					style={{ display: 'flex', flexDirection: 'column', flex: 1, minHeight: 0 }}
+				>
 					<Tabs.List px="sm" style={{ minHeight: 40 }}>
 					{tabs.map((tab) => (
 							<Tabs.Tab
@@ -184,21 +198,16 @@ export default function WorkspaceView({
 						))}
 					</Tabs.List>
 
-					{tabs.map((tab) => (
-						<Tabs.Panel key={tab.id} value={tab.id}>
-							{tab.type === 'shell' ? (
-								<Stack gap="xs" p="lg" style={{ fontFamily: 'monospace' }}>
-									<Text size="sm" c="dimmed">Shell</Text>
-									<Text size="sm">$ <Text span c="dimmed">Ready for commands</Text></Text>
-								</Stack>
-							) : (
-								<Stack gap="xs" p="lg">
-										<Text size="sm" c="dimmed">{tab.path}</Text>
-									<Text size="sm" c="dimmed">Editor workspace</Text>
-								</Stack>
-							)}
+					{activeTabId && (
+						<Tabs.Panel
+							value={activeTabId}
+							style={{ display: 'flex', flexDirection: 'column', flex: 1, minHeight: 0, overflow: 'auto' }}
+						>
+							<div style={{ display: 'flex', flexDirection: 'column', flex: 1, minHeight: 0 }}>
+								{children}
+							</div>
 						</Tabs.Panel>
-					))}
+					)}
 				</Tabs>
 			</AppShell.Main>
 		</AppShell>

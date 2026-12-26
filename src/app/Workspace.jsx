@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { Stack, Text } from '@mantine/core';
 import WorkspaceView from './WorkspaceView.jsx';
 
 const files = [
@@ -25,6 +26,23 @@ const initialTabs = [
 	{ id: 'src/app/Workspace.jsx', label: 'Workspace.jsx', type: 'file', icon: 'file', path: 'src/app/Workspace.jsx' },
 	{ id: 'src/app/main.jsx', label: 'main.jsx', type: 'file', icon: 'file', path: 'src/app/main.jsx' },
 ];
+
+function FileEditorPanel({ path }) {
+	return (
+		<Stack gap="xs" p="lg">
+			<Text size="sm" c="dimmed">{path}</Text>
+			<Text size="sm" c="dimmed">Editor workspace</Text>
+		</Stack>
+	);
+}
+
+function ShellPanel() {
+	return (
+		<div style={{ width: '100%', height: '100%', boxSizing: 'border-box', backgroundColor: 'black', color: 'white', padding: 10 }}>
+			test
+		</div>
+	);
+}
 
 export default function Workspace() {
 	const [tabs, setTabs] = useState(initialTabs);
@@ -56,6 +74,13 @@ export default function Workspace() {
 		if (actionId === 'open-shell') openShell();
 	};
 
+	const activeTab = tabs.find((tab) => tab.id === activeTabId);
+	const activeTabContent = activeTab?.type === 'shell'
+		? <ShellPanel key={activeTab.id} />
+		: activeTab?.type === 'file'
+			? <FileEditorPanel key={activeTab.id} path={activeTab.path} />
+			: null;
+
 	return (
 		<WorkspaceView
 			files={files}
@@ -66,6 +91,8 @@ export default function Workspace() {
 			onSelectTab={setActiveTabId}
 			onCloseTab={closeTab}
 			onMenuAction={handleMenuAction}
-		/>
+		>
+			{activeTabContent}
+		</WorkspaceView>
 	);
 }
