@@ -1,5 +1,5 @@
-import { useEffect, useState } from 'react';
-import { Center, Loader, Stack, Text } from '@mantine/core';
+import { useEffect, useRef, useState } from 'react';
+import { Center, Loader, Stack, Text, Box } from '@mantine/core';
 import WorkspaceView from './WorkspaceView.jsx';
 import Project from "../project/Project.js";
 import { useEventUpdate } from '../utils/react-util.jsx';
@@ -13,11 +13,22 @@ function FileEditorPanel({ path }) {
 	);
 }
 
-function ShellPanel() {
+function ShellPanel({ project }) {
+	const terminalContainerRef = useRef(null);
+
+	useEffect(() => {
+		const terminalContainer = terminalContainerRef.current;
+		if (!terminalContainer) return;
+
+		project.sandbox.attach(terminalContainer);
+		return () => project.sandbox.detach();
+	}, [project]);
+
 	return (
-		<div style={{ width: '100%', height: '100%', boxSizing: 'border-box', backgroundColor: 'black', color: 'white', padding: 10 }}>
-			test
-		</div>
+			<div
+				ref={terminalContainerRef}
+				style={{ width: '100%', height: '100%', minHeight: 0, boxSizing: 'border-box' }}
+			/>
 	);
 }
 
@@ -67,7 +78,7 @@ export default function Workspace() {
 
 	const activeTab = tabs.find((tab) => tab.id === activeTabId);
 	const activeTabContent = activeTab?.type === 'shell'
-		? <ShellPanel key={activeTab.id} />
+		? <ShellPanel key={activeTab.id} project={project} />
 		: activeTab?.type === 'file'
 			? <FileEditorPanel key={activeTab.id} path={activeTab.path} />
 			: null;
