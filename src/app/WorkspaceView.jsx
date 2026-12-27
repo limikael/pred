@@ -201,9 +201,9 @@ export default function WorkspaceView({
 					{activeTabId && (
 						<Tabs.Panel
 							value={activeTabId}
-							style={{ display: 'flex', flexDirection: 'column', flex: 1, minHeight: 0, overflow: 'auto' }}
+							style={{ display: 'flex', flexDirection: 'column', flex: 1, minHeight: 0, overflow: 'hidden' }}
 						>
-							<div style={{ display: 'flex', flexDirection: 'column', flex: 1, minHeight: 0 }}>
+							<div style={{ display: 'flex', flexDirection: 'column', flex: 1, minHeight: 0, overflow: 'hidden' }}>
 								{children}
 							</div>
 						</Tabs.Panel>

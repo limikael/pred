@@ -25,10 +25,16 @@ function ShellPanel({ project }) {
 	}, [project]);
 
 	return (
-			<div
-				ref={terminalContainerRef}
-				style={{ width: '100%', height: '100%', minHeight: 0, boxSizing: 'border-box' }}
-			/>
+		<Box w="100%" h="100%" p="5" bg="#1a1b26">
+			<div ref={terminalContainerRef}
+					style={{
+						width: '100%',
+						height: '100%',
+						minHeight: 0,
+						overflow: 'hidden',
+						boxSizing: 'border-box',
+					}}/>
+		</Box>
 	);
 }
 
