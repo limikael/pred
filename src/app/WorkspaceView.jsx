@@ -160,54 +160,50 @@ export default function WorkspaceView({
 			</AppShell.Navbar>
 
 			<AppShell.Main
-				style={{
-					height: '100dvh',
-					display: 'flex',
-					flexDirection: 'column',
-					minHeight: 0,
-					overflow: 'hidden',
-				}}
-			>
-				<Tabs
-					value={activeTabId}
-					onChange={(value) => onSelectTab(value ?? '')}
-					variant="default"
-					style={{ display: 'flex', flexDirection: 'column', flex: 1, minHeight: 0 }}
-				>
+					style={{
+						height: '100dvh',
+						display: 'flex',
+						flexDirection: 'column',
+						minHeight: 0,
+						overflow: 'hidden',
+					}}>
+				<Tabs value={activeTabId}
+						onChange={(value) => onSelectTab(value ?? '')}
+						variant="default"
+						keepMounted
+						keepMountedMode="display-none"
+						style={{ display: 'flex', flexDirection: 'column', flex: 1, minHeight: 0 }}>
 					<Tabs.List px="sm" style={{ minHeight: 40 }}>
 					{tabs.map((tab) => (
-							<Tabs.Tab
-								key={tab.id}
-								component="div"
-								value={tab.id}
-								leftSection={<IconByName name={tab.icon} size={14} />}
-								rightSection={(
-									<ActionIcon
-										variant="subtle"
-										color="gray"
-										size="xs"
-										aria-label={`Close ${tab.label}`}
-										onClick={(event) => closeTab(event, tab.id)}
-									>
-										<IconX size={12} />
-									</ActionIcon>
-								)}
-							>
+							<Tabs.Tab key={tab.id} component="div" value={tab.id}
+									leftSection={<IconByName name={tab.icon} size={14} />}
+									rightSection={(
+										<ActionIcon
+												variant="subtle"
+												color="gray"
+												size="xs"
+												aria-label={`Close ${tab.label}`}
+												onClick={(event) => closeTab(event, tab.id)}>
+											<IconX size={12} />
+										</ActionIcon>
+									)}>
 								{tab.label}
 							</Tabs.Tab>
 						))}
 					</Tabs.List>
 
-					{activeTabId && (
-						<Tabs.Panel
-							value={activeTabId}
-							style={{ display: 'flex', flexDirection: 'column', flex: 1, minHeight: 0, overflow: 'hidden' }}
-						>
-							<div style={{ display: 'flex', flexDirection: 'column', flex: 1, minHeight: 0, overflow: 'hidden' }}>
-								{children}
-							</div>
+					{tabs.map((tab) => (
+						<Tabs.Panel	key={tab.id} value={tab.id}
+								style={{
+									display: 'flex',
+									flexDirection: 'column',
+									flex: 1,
+									minHeight: 0,
+									overflow: 'hidden',
+								}}>
+							{tab.content}
 						</Tabs.Panel>
-					)}
+					))}
 				</Tabs>
 			</AppShell.Main>
 		</AppShell>

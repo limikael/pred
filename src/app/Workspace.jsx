@@ -25,7 +25,7 @@ function ShellPanel({ project }) {
 	}, [project]);
 
 	return (
-		<Box w="100%" h="100%" p="5" bg="#1a1b26">
+		<Box w="100%" h="100%" p="xs" bg="#1a1b26">
 			<div ref={terminalContainerRef}
 					style={{
 						width: '100%',
@@ -82,25 +82,25 @@ export default function Workspace() {
 		if (actionId === 'open-shell') openShell();
 	};
 
-	const activeTab = tabs.find((tab) => tab.id === activeTabId);
-	const activeTabContent = activeTab?.type === 'shell'
-		? <ShellPanel key={activeTab.id} project={project} />
-		: activeTab?.type === 'file'
-			? <FileEditorPanel key={activeTab.id} path={activeTab.path} />
-			: null;
+	const tabViews = tabs.map((tab) => ({
+		...tab,
+		content: tab.type === 'shell'
+			? <ShellPanel key={tab.id} project={project} />
+			: tab.type === 'file'
+				? <FileEditorPanel key={tab.id} path={tab.path} />
+				: null,
+	}));
 
 	return (
 		<WorkspaceView
 			files={project.getFiles()}
-			tabs={tabs}
+			tabs={tabViews}
 			activeTabId={activeTabId}
 			menuItems={menuItems}
 			onOpenFile={openFile}
 			onSelectTab={setActiveTabId}
 			onCloseTab={closeTab}
 			onMenuAction={handleMenuAction}
-		>
-			{activeTabContent}
-		</WorkspaceView>
+		/>
 	);
 }
