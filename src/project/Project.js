@@ -1,11 +1,15 @@
-import { Sandbox } from '@lifo-sh/core';
+import {Sandbox} from '@lifo-sh/core';
 import {ResolvablePromise} from "../utils/js-util.js";
+import ModuleChain from "../utils/ModuleChain.js";
+import * as shellModule from "../modules/shell.jsx";
 
 export default class Project extends EventTarget {
 	constructor() {
 		super();
 		this.readyState = 'none';
 		this.initPromise = null;
+		this.chain=new ModuleChain();
+		this.chain.addModule(shellModule);
 	}
 
 	async init() {

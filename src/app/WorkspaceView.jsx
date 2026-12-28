@@ -129,11 +129,9 @@ export default function WorkspaceView({
 						</Menu.Target>
 						<Menu.Dropdown>
 							{menuItems.map((item) => (
-								<Menu.Item
-									key={item.id}
-									leftSection={<IconByName name={item.icon} />}
-									onClick={() => onMenuAction(item.id)}
-								>
+								<Menu.Item key={item.id}
+										leftSection={<IconByName name={item.icon} />}
+										onClick={() => onMenuAction(item.id)}>
 									{item.label}
 								</Menu.Item>
 							))}

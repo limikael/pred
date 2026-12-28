@@ -74,9 +74,8 @@ export default function Workspace() {
 		if (activeTabId === tabId) setActiveTabId(remaining.at(-1)?.id ?? '');
 	};
 
-	const menuItems = [
-		{ id: 'open-shell', label: 'Open Shell', icon: 'terminal' },
-	];
+	let menuItems=[];
+	project.chain.populateMenuItems(menuItems);
 
 	const handleMenuAction = (actionId) => {
 		if (actionId === 'open-shell') openShell();
