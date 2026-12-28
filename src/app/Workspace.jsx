@@ -1,15 +1,98 @@
 import { useEffect, useRef, useState } from 'react';
-import { Center, Loader, Stack, Text } from '@mantine/core';
+import { Center, Loader, Stack, Text, Textarea } from '@mantine/core';
 import WorkspaceView from './WorkspaceView.jsx';
 import Project from "../project/Project.js";
 import { useEventUpdate } from '../utils/react-util.jsx';
 import WorkspaceApi from "./WorkspaceApi.js";
 
-function FileEditorPanel({ path }) {
+function FileEditor({ value, onChange }) {
 	return (
-		<Stack gap="xs" p="lg">
-			<Text size="sm" c="dimmed">{path}</Text>
-			<Text size="sm" c="dimmed">Editor workspace</Text>
+		<Textarea
+			aria-label="File contents"
+			spellCheck={false}
+			p="xs"
+			autosize={false}
+			resize="none"
+			value={value}
+			onChange={(event) => onChange(event.currentTarget.value)}
+			bg="dark.8"
+			c="gray.0"
+			styles={{
+				root: { height: '100%' },
+				wrapper: { height: '100%' },
+				input: {
+					height: '100%',
+					minHeight: 0,
+					padding: 0,
+					border: 0,
+					fontFamily: 'monospace',
+					background: 'transparent',
+					color: 'inherit',
+				},
+			}}
+		/>
+	);
+}
+
+function FileEditorWrapper({ project, path, Component }) {
+	const [value, setValue] = useState(null);
+	const [loadError, setLoadError] = useState(null);
+	const [saveError, setSaveError] = useState(null);
+	const writeQueueRef = useRef(Promise.resolve());
+	const writeVersionRef = useRef(0);
+	const rootPath = project.rootPath.endsWith('/')
+		? project.rootPath.slice(0, -1)
+		: project.rootPath;
+	const absolutePath = path.startsWith('/') ? path : `${rootPath}/${path}`;
+
+	useEffect(() => {
+		let active = true;
+		setValue(null);
+		setLoadError(null);
+
+		project.sandbox.fs.readFile(absolutePath)
+			.then((contents) => {
+				if (active) setValue(contents);
+			})
+			.catch((error) => {
+				if (active) setLoadError(error);
+			});
+
+		return () => {
+			active = false;
+		};
+	}, [project, absolutePath]);
+
+	const handleChange = (nextValue) => {
+		const writeVersion = ++writeVersionRef.current;
+		setValue(nextValue);
+		setSaveError(null);
+		writeQueueRef.current = writeQueueRef.current
+			.catch(() => {})
+			.then(() => project.sandbox.fs.writeFile(absolutePath, nextValue))
+			.catch((error) => {
+				if (writeVersion === writeVersionRef.current) setSaveError(error);
+			});
+	};
+
+	if (loadError) {
+		return (
+			<Center h="100%">
+				<Text c="red">Could not load {path}: {String(loadError)}</Text>
+			</Center>
+		);
+	}
+
+	if (value === null) {
+		return <Center h="100%"><Loader aria-label={`Loading ${path}`} /></Center>;
+	}
+
+	return (
+		<Stack gap={0} h="100%" style={{ minHeight: 0 }}>
+			<div style={{ flex: 1, minHeight: 0, overflow: 'hidden' }}>
+				<Component value={value} onChange={handleChange} />
+			</div>
+			{saveError && <Text size="xs" c="red" px="sm" py={4}>Could not save file: {String(saveError)}</Text>}
 		</Stack>
 	);
 }
@@ -83,11 +166,15 @@ export default function Workspace() {
 	project.chain.populateMenuItems(workspaceApi, menuItems);
 
 	const tabViews=tabs.map((tab)=>{
-		let result={Component: FileEditorPanel};
+		let result={Component: FileEditor};
 		project.chain.getTabComponent(workspaceApi,tab,result);
+		const Component = result.Component;
+		const content = tab.type === 'file'
+			? <FileEditorWrapper key={tab.id} project={project} path={tab.path} Component={Component} />
+			: <Component key={tab.id} project={project} {...tab} />;
 
 		return ({
-			content: <result.Component project={project} {...tab}/>,
+			content,
 			...tab
 		});
 	});
