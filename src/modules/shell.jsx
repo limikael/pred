@@ -27,10 +27,10 @@ function ShellPanel({ project }) {
 }
 
 export function getTabComponent(workspace, tab, result) {
-	console.log("get tab comp...", tab);
+	//console.log("get tab comp...", tab);
 
 	if (tab.id=="shell" && tab.type!="file") {
-		console.log("yes..");
+		//console.log("yes..");
 		result.Component=ShellPanel;
 	}
 }
