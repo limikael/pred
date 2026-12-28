@@ -5,6 +5,19 @@ import Project from "../project/Project.js";
 import { useEventUpdate } from '../utils/react-util.jsx';
 import WorkspaceApi from "./WorkspaceApi.js";
 
+function projectLocationFromPath(pathname) {
+	const parts = pathname.split('/').filter(Boolean).map((part) => {
+		try {
+			return decodeURIComponent(part);
+		} catch {
+			return '';
+		}
+	});
+
+	if (parts[0] !== 'github' || !parts[1] || !parts[2]) return null;
+	return { provider: 'github', owner: parts[1], repo: parts[2], path: parts.slice(3).join('/') };
+}
+
 function FileEditor({ value, onChange }) {
 	return (
 		<Textarea
@@ -98,14 +111,14 @@ function FileEditorWrapper({ project, path, Component }) {
 }
 
 export default function Workspace() {
-	const [project] = useState(() => new Project());
+	const [project] = useState(() => new Project(projectLocationFromPath(window.location.pathname)));
 	const [tabs, setTabs] = useState([]);
 	const [activeTabId, setActiveTabId] = useState();
 	const [files, setFiles] = useState(null);
 	const [fileTreeError, setFileTreeError] = useState(null);
 	useEventUpdate(project, 'change');
 	useEffect(() => {
-		project.init();
+		project.init().catch(() => {});
 	}, [project]);
 
 	useEffect(() => {
@@ -133,6 +146,14 @@ export default function Workspace() {
 			project.removeEventListener('file-tree-changed', refreshFileTree);
 		};
 	}, [project, project.readyState]);
+
+	if (project.readyState === 'error') {
+		return (
+			<Center h="100dvh">
+				<Text c="red">Could not open project: {String(project.error)}</Text>
+			</Center>
+		);
+	}
 
 	if (project.readyState !== 'running' || files === null) {
 		return (
