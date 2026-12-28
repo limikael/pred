@@ -102,11 +102,9 @@ export default function WorkspaceView({
 	};
 
 	return (
-		<AppShell
-			header={{ height: 48 }}
-			navbar={{ width: 248, breakpoint: 'sm', collapsed: { mobile: !sidebarOpened } }}
-			padding={0}
-		>
+		<AppShell header={{ height: 48 }}
+				navbar={{ width: 248, breakpoint: 'sm', collapsed: { mobile: !sidebarOpened } }}
+				padding={0}>
 			<AppShell.Header>
 				<Group h="100%" px="md" justify="space-between">
 					<Group gap="sm">

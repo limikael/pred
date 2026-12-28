@@ -3,6 +3,7 @@ import { Center, Loader, Stack, Text, Box } from '@mantine/core';
 import WorkspaceView from './WorkspaceView.jsx';
 import Project from "../project/Project.js";
 import { useEventUpdate } from '../utils/react-util.jsx';
+import WorkspaceApi from "./WorkspaceApi.js";
 
 function FileEditorPanel({ path }) {
 	return (
@@ -13,42 +14,16 @@ function FileEditorPanel({ path }) {
 	);
 }
 
-function ShellPanel({ project }) {
-	const terminalContainerRef = useRef(null);
-
-	useEffect(() => {
-		const terminalContainer = terminalContainerRef.current;
-		if (!terminalContainer) return;
-
-		project.sandbox.attach(terminalContainer);
-		return () => project.sandbox.detach();
-	}, [project]);
-
-	return (
-		<Box w="100%" h="100%" p="xs" bg="#1a1b26">
-			<div ref={terminalContainerRef}
-					style={{
-						width: '100%',
-						height: '100%',
-						minHeight: 0,
-						overflow: 'hidden',
-						boxSizing: 'border-box',
-					}}/>
-		</Box>
-	);
-}
-
 export default function Workspace() {
 	const [project] = useState(() => new Project());
 	const [tabs, setTabs] = useState([]);
 	const [activeTabId, setActiveTabId] = useState();
 	useEventUpdate(project, 'change');
-
-	useEffect(() => {
+	useEffect(()=>{
 		project.init();
-	}, [project]);
+	},[project]);
 
-	if (project.readyState !== 'running') {
+	if (project.readyState!=='running') {
 		return (
 			<Center h="100dvh">
 				<Loader aria-label="Loading project" />
@@ -56,16 +31,16 @@ export default function Workspace() {
 		);
 	}
 
-	const openFile = (file) => {
-		const tab = { id: file.path, label: file.label, type: 'file', icon: 'file', path: file.path };
-		setTabs((current) => (current.some((item) => item.id === tab.id) ? current : [...current, tab]));
-		setActiveTabId(tab.id);
-	};
+	let workspaceApi=new WorkspaceApi({project,setTabs,setActiveTabId});
 
-	const openShell = () => {
-		const tab = { id: 'shell', label: 'Shell', type: 'shell', icon: 'terminal' };
-		setTabs((current) => (current.some((item) => item.id === tab.id) ? current : [...current, tab]));
-		setActiveTabId(tab.id);
+	const openFile=(file) => {
+		workspaceApi.openTab({
+			id: file.path, 
+			label: file.label, 
+			type: 'file', 
+			icon: 'file', 
+			path: file.path 
+		});
 	};
 
 	const closeTab = (tabId) => {
@@ -75,20 +50,22 @@ export default function Workspace() {
 	};
 
 	let menuItems=[];
-	project.chain.populateMenuItems(menuItems);
+	project.chain.populateMenuItems(workspaceApi, menuItems);
+
+	const tabViews=tabs.map((tab)=>{
+		let result={Component: FileEditorPanel};
+		project.chain.getTabComponent(workspaceApi,tab,result);
+
+		return ({
+			content: <result.Component project={project} {...tab}/>,
+			...tab
+		});
+	});
 
 	const handleMenuAction = (actionId) => {
-		if (actionId === 'open-shell') openShell();
+		//console.log("menu action: "+actionId);
+		project.chain.handleMenuAction(workspaceApi,actionId);
 	};
-
-	const tabViews = tabs.map((tab) => ({
-		...tab,
-		content: tab.type === 'shell'
-			? <ShellPanel key={tab.id} project={project} />
-			: tab.type === 'file'
-				? <FileEditorPanel key={tab.id} path={tab.path} />
-				: null,
-	}));
 
 	return (
 		<WorkspaceView
