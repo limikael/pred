@@ -10,6 +10,9 @@ function ShellPanel({ project }) {
 		if (!terminalContainer) return;
 
 		const terminal = new Terminal(terminalContainer);
+
+		//project.sandbox.attach(terminal);
+
 		let active = true;
 		let shellHandle = null;
 		project.sandbox.openShell(terminal).then((handle) => {
