@@ -36,7 +36,12 @@ export function getTabComponent(workspace, tab, result) {
 }
 
 export function populateMenuItems(workspace, items) {
-	items.push({ id: 'open-shell', label: 'Open Shell', icon: 'terminal' });
+	items.push({
+		id: 'open-shell', 
+		label: 'Open Shell', 
+		icon: 'terminal',
+		pinned: true
+	});
 }
 
 export function handleMenuAction(workspace, actionId) {

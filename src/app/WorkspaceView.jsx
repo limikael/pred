@@ -10,6 +10,7 @@ import {
 	Stack,
 	Tabs,
 	Text,
+	Button
 } from '@mantine/core';
 import {
 	IconFile,
@@ -121,20 +122,29 @@ export default function WorkspaceView({
 						<Text size="xs" c="dimmed">/</Text>
 						<Text size="xs" c="dimmed">workspace</Text>
 					</Group>
-					<Menu opened={toolsMenuOpened} onChange={setToolsMenuOpened} position="bottom-end" shadow="md" width={190}>
-						<Menu.Target>
-							<Burger opened={toolsMenuOpened} size="sm" aria-label="Open tools menu" />
-						</Menu.Target>
-						<Menu.Dropdown>
-							{menuItems.map((item) => (
-								<Menu.Item key={item.id}
-										leftSection={<IconByName name={item.icon} />}
-										onClick={() => onMenuAction(item.id)}>
-									{item.label}
-								</Menu.Item>
-							))}
-						</Menu.Dropdown>
-					</Menu>
+
+					<Group gap="sm">
+						{menuItems.filter(item=>item.pinned).map((item)=>(
+							<ActionIcon size="md" variant="outline" key={item.id}
+									onClick={()=>onMenuAction(item.id)}>
+								<IconByName name={item.icon}/>
+							</ActionIcon>
+						))}
+						<Menu opened={toolsMenuOpened} onChange={setToolsMenuOpened} position="bottom-end" shadow="md" width={190}>
+							<Menu.Target>
+								<Burger opened={toolsMenuOpened} size="sm" aria-label="Open tools menu" />
+							</Menu.Target>
+							<Menu.Dropdown>
+								{menuItems.map((item) => (
+									<Menu.Item key={item.id}
+											leftSection={<IconByName name={item.icon} />}
+											onClick={() => onMenuAction(item.id)}>
+										{item.label}
+									</Menu.Item>
+								))}
+							</Menu.Dropdown>
+						</Menu>
+					</Group>
 				</Group>
 			</AppShell.Header>
 
