@@ -2,6 +2,7 @@ import { WorkerSandbox } from '@lifo-sh/core';
 import { ResolvablePromise } from '../utils/js-util.js';
 import ModuleChain from "../utils/ModuleChain.js";
 import * as shellModule from "../modules/shell.jsx";
+import * as previewModule from "../modules/preview.jsx";
 
 const excludedDirectories = new Set(['.git', 'node_modules']);
 const gitCorsProxy = import.meta.env.VITE_GIT_CORS_PROXY || 'https://cors.isomorphic-git.org';
@@ -24,6 +25,7 @@ export default class Project extends EventTarget {
 		this.fileTreeWatchBuffer = '';
 		this.chain=new ModuleChain();
 		this.chain.addModule(shellModule);
+		this.chain.addModule(previewModule);
 	}
 
 	async init() {
