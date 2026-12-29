@@ -1,5 +1,6 @@
 import {useEffect, useRef} from 'react';
 import {Box} from '@mantine/core';
+import {Terminal} from '@lifo-sh/ui';
 
 function ShellPanel({ project }) {
 	const terminalContainerRef = useRef(null);
@@ -8,8 +9,20 @@ function ShellPanel({ project }) {
 		const terminalContainer = terminalContainerRef.current;
 		if (!terminalContainer) return;
 
-		project.sandbox.attach(terminalContainer);
-		return () => project.sandbox.detach();
+		const terminal = new Terminal(terminalContainer);
+		let active = true;
+		let shellHandle = null;
+		project.sandbox.openShell(terminal).then((handle) => {
+			if (active) shellHandle = handle;
+			else handle.close();
+		}).catch((error) => {
+			console.error('Could not open project shell', error);
+		});
+		return () => {
+			active = false;
+			shellHandle?.close();
+			terminal.dispose();
+		};
 	}, [project]);
 
 	return (

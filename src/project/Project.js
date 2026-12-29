@@ -1,7 +1,6 @@
-import { Sandbox, watchChanges } from '@lifo-sh/core';
+import { WorkerSandbox } from '@lifo-sh/core';
 import { ResolvablePromise } from '../utils/js-util.js';
 import ModuleChain from "../utils/ModuleChain.js";
-import gitCommand from 'lifo-pkg-git';
 import * as shellModule from "../modules/shell.jsx";
 
 const excludedDirectories = new Set(['.git', 'node_modules']);
@@ -21,6 +20,8 @@ export default class Project extends EventTarget {
 		this.rootPath = null;
 		this.knownTreePaths = null;
 		this.fileTreeChangedTimer = null;
+		this.fileTreeWatchController = null;
+		this.fileTreeWatchBuffer = '';
 		this.chain=new ModuleChain();
 		this.chain.addModule(shellModule);
 	}
@@ -34,10 +35,14 @@ export default class Project extends EventTarget {
 		this.dispatchEvent(new Event('change'));
 
 		try {
-			this.sandbox = await Sandbox.create({
+			let workerUrl=new URL('./project.worker.js', import.meta.url);
+			//console.log("creating sandbox: ",workerUrl);
+			this.sandbox = await WorkerSandbox.create({
+				worker: () => new Worker(workerUrl, { type: 'module' }),
 				env: { LIFO_GIT_CORS_PROXY: gitCorsProxy },
 			});
-			await this.sandbox.commands.register('git', gitCommand);
+
+			//console.log("sandbox created...");
 
 			if (this.location?.provider === 'github') {
 				const validSegment = (value) => /^[A-Za-z0-9._-]+$/.test(value) && value !== '.' && value !== '..';
@@ -60,15 +65,15 @@ export default class Project extends EventTarget {
 				this.rootPath = this.sandbox.cwd;
 			}
 
-			this.stopWatchingFileTree = watchChanges(
-				this.sandbox.kernel.vfs,
-				(change) => this.handleVfsChange(change),
-				{ root: this.rootPath, exclude: [...excludedDirectories] },
-			);
+			this.startWatchingFileTree();
 
 			this.readyState = 'running';
 			this.initPromise.resolve();
 		} catch (error) {
+			//console.log("sandbox error...",error);
+
+			this.stopWatchingFileTree();
+			this.sandbox?.destroy();
 			this.error = error;
 			this.readyState = 'error';
 			this.initPromise.reject(error);
@@ -76,6 +81,43 @@ export default class Project extends EventTarget {
 
 		this.dispatchEvent(new Event('change'));
 		return await this.initPromise;
+	}
+
+	startWatchingFileTree() {
+		const controller = new AbortController();
+		this.fileTreeWatchController = controller;
+		this.fileTreeWatchBuffer = '';
+
+		this.fileTreeWatchPromise = this.sandbox.commands.run('workspace-watch-file-tree', {
+			cwd: this.rootPath,
+			signal: controller.signal,
+			onStdout: (chunk) => {
+				this.fileTreeWatchBuffer += chunk;
+				let newlineIndex;
+				while ((newlineIndex = this.fileTreeWatchBuffer.indexOf('\n')) !== -1) {
+					const line = this.fileTreeWatchBuffer.slice(0, newlineIndex);
+					this.fileTreeWatchBuffer = this.fileTreeWatchBuffer.slice(newlineIndex + 1);
+					if (!line) continue;
+					try {
+						this.handleVfsChange(JSON.parse(line));
+					} catch (error) {
+						console.error('Could not read project file change event', error);
+					}
+				}
+			},
+		}).then((result) => {
+			if (!controller.signal.aborted && result.exitCode !== 0) {
+				console.error('Project file watcher stopped', result.stderr || result.stdout);
+			}
+		}).catch((error) => {
+			if (!controller.signal.aborted) console.error('Project file watcher failed', error);
+		});
+	}
+
+	stopWatchingFileTree() {
+		this.fileTreeWatchController?.abort();
+		this.fileTreeWatchController = null;
+		this.fileTreeWatchBuffer = '';
 	}
 
 	async listFiles() {
