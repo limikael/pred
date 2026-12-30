@@ -112,6 +112,9 @@ export default class Project extends EventTarget {
 		this.fileTreeChangedTimer = null;
 		this.fileTreeWatchController = null;
 		this.fileTreeWatchBuffer = '';
+		this.devServerState = 'stopped';
+		this.devServerController = null;
+		this.devServerPid = null;
 		this.chain=new ModuleChain();
 		this.chain.addModule(shellModule);
 		this.chain.addModule(previewModule);
@@ -266,6 +269,91 @@ export default class Project extends EventTarget {
 		this.fileTreeWatchController?.abort();
 		this.fileTreeWatchController = null;
 		this.fileTreeWatchBuffer = '';
+	}
+
+	setDevServerState(state) {
+		if (this.devServerState === state) return;
+		this.devServerState = state;
+		this.dispatchEvent(new Event('devServerStateChange'));
+	}
+
+	startDevServer() {
+		if (this.devServerState !== 'stopped' || !this.sandbox || !this.rootPath) return;
+
+		const controller = new AbortController();
+		this.devServerController = controller;
+		this.setDevServerState('starting');
+
+		void (async () => {
+			try {
+				const existingPids = new Set((await this.sandbox.processes()).map(({ pid }) => pid));
+				const result = await this.runCommand('npm run dev &', {
+					cwd: this.rootPath,
+					signal: controller.signal,
+				});
+				if (result.exitCode !== 0) {
+					throw new Error(result.stderr.trim() || result.stdout.trim() || `Dev server command failed (${result.exitCode})`);
+				}
+				const serverProcess = (await this.sandbox.processes()).find((process) =>
+					!existingPids.has(process.pid)
+					&& process.command === 'npm'
+					&& process.args.slice(1).join(' ') === 'run dev'
+				);
+				if (!serverProcess) {
+					throw new Error('Could not find the dev server background process');
+				}
+				const { pid } = serverProcess;
+				this.devServerPid = pid;
+				if (controller.signal.aborted || this.devServerController !== controller) {
+					await this.killDevServerProcess(pid);
+					return;
+				}
+
+				await this.sandbox.waitForPort(5173, { timeout: 30000 });
+				if (!controller.signal.aborted && this.devServerController === controller) {
+					this.setDevServerState('running');
+				}
+			} catch (error) {
+				if (this.devServerController === controller) {
+					const pid = this.devServerPid;
+					this.devServerPid = null;
+					if (pid !== null) await this.killDevServerProcess(pid);
+					this.devServerController = null;
+					this.setDevServerState('stopped');
+					if (!controller.signal.aborted) console.error('Could not start dev server', error);
+				}
+			}
+		})();
+	}
+
+	stopDevServer() {
+		if (this.devServerState === 'stopped' || this.devServerState === 'stopping') return;
+
+		this.setDevServerState('stopping');
+		const controller = this.devServerController;
+		const pid = this.devServerPid;
+		this.devServerController = null;
+		this.devServerPid = null;
+		controller?.abort();
+		if (pid === null) {
+			this.setDevServerState('stopped');
+			return;
+		}
+
+		void this.killDevServerProcess(pid).finally(() => {
+			if (this.devServerState === 'stopping') this.setDevServerState('stopped');
+		});
+	}
+
+	async killDevServerProcess(pid) {
+		try {
+			const result = await this.runCommand(`kill ${pid}`, { cwd: this.rootPath });
+			if (result.exitCode !== 0) {
+				console.error('Could not stop dev server process', result.stderr.trim() || result.stdout.trim());
+			}
+		} catch (error) {
+			console.error('Could not stop dev server process', error);
+		}
 	}
 
 	async runCommand(line, options = {}) {

@@ -1,11 +1,17 @@
 import {useEffect, useRef} from 'react';
 import {PreviewBrowser} from '@lifo-sh/ui';
+import {useEventUpdate} from "../utils/react-util.jsx";
 import "./preview.css";
 
 function PreviewPanel({project}) {
 	let previewContainerRef=useRef();
+	useEventUpdate(project,"devServerStateChange");
+
+	console.log("dev server state: "+project.devServerState);
 
 	useEffect(() => {
+		project.startDevServer();
+
 		const container = previewContainerRef.current;
 		const preview=new PreviewBrowser(container,{
 			port: 5173,
@@ -34,6 +40,7 @@ function PreviewPanel({project}) {
 		container.addEventListener('click', handlePopOut);
 
 		return () => {
+			project.stopDevServer();
 			container.removeEventListener('click', handlePopOut);
 			preview.destroy();
 		};
