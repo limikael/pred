@@ -1,0 +1,10 @@
+.preview-container {
+  --tk-bg: #f8f9fa;
+  --tk-bg-dark: #e9ecef;
+  --tk-border: #dee2e6;
+  --tk-fg: #212529;
+  --tk-fg-bright: #111;
+  --tk-comment: #868e96;
+  --tk-hover: #e9ecef;
+  --tk-blue: #228be6;
+}
