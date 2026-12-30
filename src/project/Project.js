@@ -3,13 +3,10 @@ import { ResolvablePromise } from '../utils/js-util.js';
 import ModuleChain from "../utils/ModuleChain.js";
 import * as shellModule from "../modules/shell.jsx";
 import * as previewModule from "../modules/preview.jsx";
+import {sandboxRun} from "../utils/lifo-util.js";
 
 const excludedDirectories = new Set(['.git', 'node_modules']);
 const gitCorsProxy = import.meta.env.VITE_GIT_CORS_PROXY || 'https://cors.isomorphic-git.org';
-
-function quoteShellArgument(value) {
-	return `'${value.replaceAll("'", "'\\''")}'`;
-}
 
 function safePathSegment(segment) {
 	if (!segment || segment === '.' || segment === '..' || segment.includes('/') || segment.includes('\\')) {
@@ -189,22 +186,10 @@ export default class Project extends EventTarget {
 				await this.sandbox.fs.mkdir(parentPath, { recursive: true });
 				const gitDirectory = `${this.repositoryPath}/.git`;
 				if (await this.sandbox.fs.exists(gitDirectory)) {
-					console.log("******* existing, pulling changes...");
-					const result = await this.sandbox.commands.run('git pull', {
-						cwd: this.repositoryPath,
-					});
-					if (result.exitCode !== 0) {
-						throw new Error(result.stderr.trim() || result.stdout.trim() || 'git pull failed');
-					}
+					await sandboxRun(this.sandbox,"git",["pull"],{cwd: this.repositoryPath});
 				} else {
-					console.log("******* new git project...");
 					const remoteUrl = `https://github.com/${this.location.owner}/${this.location.repo}.git`;
-					const result = await this.sandbox.commands.run(
-						`git clone ${quoteShellArgument(remoteUrl)} ${quoteShellArgument(this.repositoryPath)}`,
-					);
-					if (result.exitCode !== 0) {
-						throw new Error(result.stderr.trim() || result.stdout.trim() || 'git clone failed');
-					}
+					await sandboxRun(this.sandbox,"git",["clone",remoteUrl,this.repositoryPath]);
 				}
 				this.rootPath = this.projectPath;
 				if (!await this.sandbox.fs.exists(this.rootPath)) {
@@ -221,28 +206,12 @@ export default class Project extends EventTarget {
 					let overlayUrl=(new URL(overlay,window.location.href)).toString();
 					console.log("Apply overlay: "+overlayUrl);
 
-					await this.sandbox.commands.run(`download ${overlayUrl} /tmp/overlay.zip`);
-					await this.sandbox.commands.run('unzip /tmp/overlay.zip',{
-						cwd: this.rootPath
-					});
+					await sandboxRun(this.sandbox,"download",[overlayUrl,"/tmp/overlay.zip"]);
+					await sandboxRun(this.sandbox,"unzip",["/tmp/overlay.zip"],{cwd: this.rootPath});
 				}
 			}
 
-			//await this.sandbox.fs.mkdir(this.rootPath+"/node_modules/.tmp", { recursive: true });
-			/*let u=new URL(window.location.href);
-			console.log("u2: "+u);
-
-			await this.sandbox.commands.run('download "http://localhost:5173/pred-test-node_modules.zip"',{
-				cwd: "/tmp"
-			});
-
-			await this.sandbox.commands.run('unzip /tmp/pred-test-node_modules.zip',{
-				cwd: this.rootPath
-			});*/
-
-			await this.sandbox.commands.run("npm i",{
-				cwd: this.rootPath
-			});
+			await sandboxRun(this.sandbox,"npm",["i"],{cwd: this.rootPath});
 
 			this.startWatchingFileTree();
 

@@ -4,6 +4,10 @@ import gitCommand from 'lifo-pkg-git';
 const excludedDirectories = ['.git', 'node_modules'];
 
 async function downloadCommand(context) {
+	//console.log("in the download command...");
+	//return 1;
+	//throw new Error("nope...");
+
 	if (context.args.length !== 2) {
 		context.stderr.write('Usage: download <url> <filename>\n');
 		return 2;
