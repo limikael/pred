@@ -44,7 +44,41 @@ export default class Project extends EventTarget {
 				env: { LIFO_GIT_CORS_PROXY: gitCorsProxy },
 			});
 
-			//console.log("sandbox created...");
+			const registration=await navigator.serviceWorker.register(
+				'/lifo-sw.js',
+				{ scope: '/_sw/' },
+			);			
+
+			const serviceWorker=registration.active;
+
+			console.log("active serivce worker: ",serviceWorker,"state: ",serviceWorker.state);
+			if (!serviceWorker || serviceWorker.state!="activated")
+				throw new Error("service worker didn't start");
+
+
+			let sandbox=this.sandbox;
+
+			let connectPreviewHost=async function() {
+				const channel=new MessageChannel();
+				const boxId=await sandbox.servePreviews(channel.port1);
+				console.log("connect box id: "+boxId);
+
+				registration.active.postMessage(
+					{ type: 'lifo-connect', boxId },
+					[channel.port2],
+				);
+
+				return boxId;
+			}
+
+			this.boxId=await connectPreviewHost();
+
+			navigator.serviceWorker.addEventListener('message', (event) => {
+				console.log("service worker event!!!")
+				if (event.data?.type === 'lifo-need-host') {
+					connectPreviewHost().catch(console.error);
+				}
+			});
 
 			if (this.location?.provider === 'github') {
 				const validSegment = (value) => /^[A-Za-z0-9._-]+$/.test(value) && value !== '.' && value !== '..';
@@ -72,7 +106,7 @@ export default class Project extends EventTarget {
 			this.readyState = 'running';
 			this.initPromise.resolve();
 		} catch (error) {
-			//console.log("sandbox error...",error);
+			console.log("sandbox error...",error);
 
 			this.stopWatchingFileTree();
 			this.sandbox?.destroy();
