@@ -100,6 +100,7 @@ export default class Project extends EventTarget {
 			this.sandbox = await WorkerSandbox.create({
 				worker: () => new Worker(workerUrl, { type: 'module' }),
 				env: { LIFO_GIT_CORS_PROXY: gitCorsProxy },
+				persist: true,
 			});
 
 			const registration=await navigator.serviceWorker.register(
@@ -142,7 +143,16 @@ export default class Project extends EventTarget {
 				const parentPath = this.repositoryPath.slice(0, this.repositoryPath.lastIndexOf('/'));
 				await this.sandbox.fs.mkdir(parentPath, { recursive: true });
 				const gitDirectory = `${this.repositoryPath}/.git`;
-				if (!await this.sandbox.fs.exists(gitDirectory)) {
+				if (await this.sandbox.fs.exists(gitDirectory)) {
+					console.log("******* existing, pulling changes...");
+					const result = await this.sandbox.commands.run('git pull', {
+						cwd: this.repositoryPath,
+					});
+					if (result.exitCode !== 0) {
+						throw new Error(result.stderr.trim() || result.stdout.trim() || 'git pull failed');
+					}
+				} else {
+					console.log("******* new git project...");
 					const remoteUrl = `https://github.com/${this.location.owner}/${this.location.repo}.git`;
 					const result = await this.sandbox.commands.run(
 						`git clone ${quoteShellArgument(remoteUrl)} ${quoteShellArgument(this.repositoryPath)}`,
