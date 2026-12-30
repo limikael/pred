@@ -11,13 +11,64 @@ function quoteShellArgument(value) {
 	return `'${value.replaceAll("'", "'\\''")}'`;
 }
 
+function safePathSegment(segment) {
+	if (!segment || segment === '.' || segment === '..' || segment.includes('/') || segment.includes('\\')) {
+		throw new Error(`Invalid project path segment: ${segment}`);
+	}
+	return segment;
+}
+
+function parseProjectPath(pathname) {
+	const parts = pathname.split('/').filter(Boolean).map((part) => {
+		try {
+			return decodeURIComponent(part);
+		} catch {
+			throw new Error(`Invalid encoded project path segment: ${part}`);
+		}
+	});
+
+	if (parts.length === 0) return null;
+
+	const [provider, ...providerParts] = parts;
+	if (provider !== 'github') {
+		throw new Error(`Unsupported project provider: ${provider}`);
+	}
+	if (providerParts.length < 2) {
+		throw new Error('A GitHub project path must include an owner and repository');
+	}
+
+	providerParts.forEach(safePathSegment);
+	const [owner, repo, ...subpathParts] = providerParts;
+	const validGithubSegment = (value) => /^[A-Za-z0-9._-]+$/.test(value) && value !== '.' && value !== '..';
+	if (!validGithubSegment(owner) || !validGithubSegment(repo)) {
+		throw new Error('Invalid GitHub owner or repository in project path');
+	}
+
+	const providerPath = providerParts.join('/');
+	const repositoryPath = `/projects/${provider}/${owner}/${repo}`;
+	return {
+		provider,
+		owner,
+		repo,
+		path: subpathParts.join('/'),
+		providerPath,
+		canonicalPath: `${provider}/${providerPath}`,
+		repositoryPath,
+		projectPath: `/projects/${provider}/${providerPath}`,
+	};
+}
+
 export default class Project extends EventTarget {
-	constructor(location = null) {
+	constructor(pathname = '/') {
 		super();
 		this.readyState = 'none';
 		this.initPromise = null;
 		this.error = null;
-		this.location = location;
+		this.pathname = pathname;
+		this.location = null;
+		this.canonicalPath = null;
+		this.projectPath = null;
+		this.repositoryPath = null;
 		this.rootPath = null;
 		this.knownTreePaths = null;
 		this.fileTreeChangedTimer = null;
@@ -37,6 +88,13 @@ export default class Project extends EventTarget {
 		this.dispatchEvent(new Event('change'));
 
 		try {
+			this.location = parseProjectPath(this.pathname);
+			if (this.location) {
+				this.canonicalPath = this.location.canonicalPath;
+				this.projectPath = this.location.projectPath;
+				this.repositoryPath = this.location.repositoryPath;
+			}
+
 			let workerUrl=new URL('./project.worker.js', import.meta.url);
 			//console.log("creating sandbox: ",workerUrl);
 			this.sandbox = await WorkerSandbox.create({
@@ -81,20 +139,21 @@ export default class Project extends EventTarget {
 			});
 
 			if (this.location?.provider === 'github') {
-				const validSegment = (value) => /^[A-Za-z0-9._-]+$/.test(value) && value !== '.' && value !== '..';
-				if (!validSegment(this.location.owner) || !validSegment(this.location.repo)) {
-					throw new Error('Invalid GitHub project URL');
-				}
-				this.rootPath = `/home/user/${this.location.repo}`;
-				const gitDirectory = `${this.rootPath}/.git`;
+				const parentPath = this.repositoryPath.slice(0, this.repositoryPath.lastIndexOf('/'));
+				await this.sandbox.fs.mkdir(parentPath, { recursive: true });
+				const gitDirectory = `${this.repositoryPath}/.git`;
 				if (!await this.sandbox.fs.exists(gitDirectory)) {
 					const remoteUrl = `https://github.com/${this.location.owner}/${this.location.repo}.git`;
 					const result = await this.sandbox.commands.run(
-						`git clone ${quoteShellArgument(remoteUrl)} ${quoteShellArgument(this.rootPath)}`,
+						`git clone ${quoteShellArgument(remoteUrl)} ${quoteShellArgument(this.repositoryPath)}`,
 					);
 					if (result.exitCode !== 0) {
 						throw new Error(result.stderr.trim() || result.stdout.trim() || 'git clone failed');
 					}
+				}
+				this.rootPath = this.projectPath;
+				if (!await this.sandbox.fs.exists(this.rootPath)) {
+					throw new Error(`Project path does not exist in the repository: ${this.location.path}`);
 				}
 				this.sandbox.cwd = this.rootPath;
 			} else {
