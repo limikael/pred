@@ -18,7 +18,8 @@ import {
 	IconFolders,
 	IconTerminal2,
 	IconX,
-	IconPlayBug
+	IconPlayBug,
+	IconFileZip
 } from '@tabler/icons-react';
 
 const icons = {
@@ -26,7 +27,8 @@ const icons = {
 	folder: IconFolder,
 	folders: IconFolders,
 	terminal: IconTerminal2,
-	preview: IconPlayBug
+	preview: IconPlayBug,
+	zip: IconFileZip
 };
 
 function IconByName({ name, size = 16, stroke = 1.7 }) {

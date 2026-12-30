@@ -58,6 +58,47 @@ function parseProjectPath(pathname) {
 	};
 }
 
+let projectModule={
+	populateMenuItems: (workspace, items)=>{
+		items.push({
+			id: 'download-module-snapshot',
+			label: 'Download node_modules Snapshot',
+			icon: 'zip'
+		});
+	},
+
+	handleMenuAction: async (workspace, actionId)=>{
+		if (actionId=="download-module-snapshot") {
+			try {
+				const project = workspace.project;
+				const archivePath = `/.node_modules-snapshot.zip`;
+				const result = await project.runCommand("zip /.node_modules-snapshot.zip node_modules", {
+					cwd: project.rootPath,
+				});
+				if (result.exitCode !== 0) {
+					throw new Error(result.stderr.trim() || result.stdout.trim() || `zip failed (${result.exitCode})`);
+				}
+
+				const bytes = await project.sandbox.fs.readFile(archivePath, null);
+				const objectUrl = URL.createObjectURL(new Blob([bytes], { type: 'application/zip' }));
+				const link = document.createElement('a');
+				link.href = objectUrl;
+				link.download = `${project.location?.repo || 'project'}-node_modules.zip`;
+				document.body.append(link);
+				link.click();
+				link.remove();
+				setTimeout(() => URL.revokeObjectURL(objectUrl), 1000);
+				await project.sandbox.fs.rm(archivePath);
+			}
+
+			catch (e) {
+				console.error('Could not download node_modules snapshot', e);
+				window.alert(`Could not download node_modules snapshot: ${e instanceof Error ? e.message : String(e)}`);
+			}
+		}
+	}
+};
+
 export default class Project extends EventTarget {
 	constructor(pathname = '/') {
 		super();
@@ -77,6 +118,7 @@ export default class Project extends EventTarget {
 		this.chain=new ModuleChain();
 		this.chain.addModule(shellModule);
 		this.chain.addModule(previewModule);
+		this.chain.addModule(projectModule);
 	}
 
 	async init() {
@@ -170,13 +212,13 @@ export default class Project extends EventTarget {
 				this.rootPath = this.sandbox.cwd;
 			}
 
-			await this.sandbox.fs.mkdir(this.rootPath+"/node_modules/.tmp", { recursive: true });
-			await this.sandbox.commands.run('download "http://localhost:5173/pred-vite-react.zip"',{
-				cwd: this.rootPath+"/node_modules/.tmp"
+			//await this.sandbox.fs.mkdir(this.rootPath+"/node_modules/.tmp", { recursive: true });
+			await this.sandbox.commands.run('download "http://localhost:5173/pred-test-node_modules.zip"',{
+				cwd: "/tmp"
 			});
 
-			await this.sandbox.commands.run('unzip .tmp/pred-vite-react.zip',{
-				cwd: this.rootPath+"/node_modules/"
+			await this.sandbox.commands.run('unzip /tmp/pred-test-node_modules.zip',{
+				cwd: this.rootPath
 			});
 
 			await this.sandbox.commands.run("npm i",{
@@ -236,6 +278,23 @@ export default class Project extends EventTarget {
 		this.fileTreeWatchController?.abort();
 		this.fileTreeWatchController = null;
 		this.fileTreeWatchBuffer = '';
+	}
+
+	async runCommand(line, options = {}) {
+		const controller = this.fileTreeWatchController;
+		const resumeWatcher = Boolean(controller && !controller.signal.aborted);
+		if (resumeWatcher) {
+			this.stopWatchingFileTree();
+			await this.fileTreeWatchPromise;
+		}
+
+		try {
+			return await this.sandbox.commands.run(line, options);
+		} finally {
+			if (resumeWatcher && this.readyState === 'running' && this.sandbox) {
+				this.startWatchingFileTree();
+			}
+		}
 	}
 
 	async listFiles() {
