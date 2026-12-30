@@ -3,6 +3,46 @@ import gitCommand from 'lifo-pkg-git';
 
 const excludedDirectories = ['.git', 'node_modules'];
 
+async function downloadCommand(context) {
+	if (context.args.length !== 1) {
+		context.stderr.write('Usage: download <url>\n');
+		return 2;
+	}
+
+	let url;
+	let filename;
+	try {
+		url = new URL(context.args[0]);
+		if (url.protocol !== 'http:' && url.protocol !== 'https:') {
+			throw new Error('URL must use http or https');
+		}
+		filename = decodeURIComponent(url.pathname.split('/').pop() || 'download');
+		if (!filename || filename === '.' || filename === '..' || filename.includes('/') || filename.includes('\\')) {
+			throw new Error('URL does not contain a valid filename');
+		}
+	} catch (error) {
+		context.stderr.write(`download: ${error.message}\n`);
+		return 2;
+	}
+
+	try {
+		const response = await fetch(url, { signal: context.signal });
+		if (!response.ok) {
+			context.stderr.write(`download: HTTP ${response.status} ${response.statusText}\n`);
+			return 1;
+		}
+
+		const bytes = new Uint8Array(await response.arrayBuffer());
+		const outputPath = `${context.cwd.endsWith('/') ? context.cwd : `${context.cwd}/`}${filename}`;
+		context.vfs.writeFile(outputPath, bytes);
+		context.stdout.write(`Downloaded ${bytes.byteLength} bytes to ${outputPath}\n`);
+		return 0;
+	} catch (error) {
+		context.stderr.write(`download: ${error instanceof Error ? error.message : String(error)}\n`);
+		return context.signal.aborted ? 130 : 1;
+	}
+}
+
 function makeOpenShellCloseable(box) {
 	const openShell = box.openShell.bind(box);
 	const processRegistry = box.kernel.processRegistry;
@@ -52,6 +92,7 @@ serveSandbox(self, {
 	setup(box) {
 		makeOpenShellCloseable(box);
 		box.commands.register('git', gitCommand);
+		box.commands.register('download', downloadCommand);
 		box.commands.register('workspace-watch-file-tree', async (context) => {
 			const stopWatching = watchChanges(
 				context.vfs,
