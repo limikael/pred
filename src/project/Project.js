@@ -170,6 +170,19 @@ export default class Project extends EventTarget {
 				this.rootPath = this.sandbox.cwd;
 			}
 
+			await this.sandbox.fs.mkdir(this.rootPath+"/node_modules/.tmp", { recursive: true });
+			await this.sandbox.commands.run('download "http://localhost:5173/pred-vite-react.zip"',{
+				cwd: this.rootPath+"/node_modules/.tmp"
+			});
+
+			await this.sandbox.commands.run('unzip .tmp/pred-vite-react.zip',{
+				cwd: this.rootPath+"/node_modules/"
+			});
+
+			await this.sandbox.commands.run("npm i",{
+				cwd: this.rootPath
+			});
+
 			this.startWatchingFileTree();
 
 			this.readyState = 'running';
