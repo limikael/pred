@@ -4,8 +4,8 @@ import gitCommand from 'lifo-pkg-git';
 const excludedDirectories = ['.git', 'node_modules'];
 
 async function downloadCommand(context) {
-	if (context.args.length !== 1) {
-		context.stderr.write('Usage: download <url>\n');
+	if (context.args.length !== 2) {
+		context.stderr.write('Usage: download <url> <filename>\n');
 		return 2;
 	}
 
@@ -16,10 +16,10 @@ async function downloadCommand(context) {
 		if (url.protocol !== 'http:' && url.protocol !== 'https:') {
 			throw new Error('URL must use http or https');
 		}
-		filename = decodeURIComponent(url.pathname.split('/').pop() || 'download');
-		if (!filename || filename === '.' || filename === '..' || filename.includes('/') || filename.includes('\\')) {
-			throw new Error('URL does not contain a valid filename');
-		}
+		filename = context.args[1];
+		/*if (!filename || filename === '.' || filename === '..' || filename.includes('/') || filename.includes('\\')) {
+			throw new Error('filename must be a non-empty name without path separators');
+		}*/
 	} catch (error) {
 		context.stderr.write(`download: ${error.message}\n`);
 		return 2;
@@ -33,9 +33,9 @@ async function downloadCommand(context) {
 		}
 
 		const bytes = new Uint8Array(await response.arrayBuffer());
-		const outputPath = `${context.cwd.endsWith('/') ? context.cwd : `${context.cwd}/`}${filename}`;
-		context.vfs.writeFile(outputPath, bytes);
-		context.stdout.write(`Downloaded ${bytes.byteLength} bytes to ${outputPath}\n`);
+		//const outputPath = `${context.cwd.endsWith('/') ? context.cwd : `${context.cwd}/`}${filename}`;
+		context.vfs.writeFile(filename, bytes);
+		context.stdout.write(`Downloaded ${bytes.byteLength} bytes to ${filename}\n`);
 		return 0;
 	} catch (error) {
 		context.stderr.write(`download: ${error instanceof Error ? error.message : String(error)}\n`);

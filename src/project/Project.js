@@ -122,6 +122,8 @@ export default class Project extends EventTarget {
 	}
 
 	async init() {
+		console.log("******* init project...");
+
 		if (this.initPromise)
 			return await this.initPromise;
 
@@ -137,13 +139,14 @@ export default class Project extends EventTarget {
 				this.repositoryPath = this.location.repositoryPath;
 			}
 
-			let workerUrl=new URL('./project.worker.js', import.meta.url);
-			//console.log("creating sandbox: ",workerUrl);
+			console.log("creating sandbox...");
 			this.sandbox = await WorkerSandbox.create({
-				worker: () => new Worker(workerUrl, { type: 'module' }),
+				worker: () => new Worker(new URL('./project.worker.js', import.meta.url), { type: 'module' }),
 				env: { LIFO_GIT_CORS_PROXY: gitCorsProxy },
 				persist: true,
 			});
+
+			console.log("sandbox created... reg service worker...");
 
 			const registration=await navigator.serviceWorker.register(
 				'/lifo-sw.js',
@@ -212,14 +215,30 @@ export default class Project extends EventTarget {
 				this.rootPath = this.sandbox.cwd;
 			}
 
+			let pkg=JSON.parse(await this.sandbox.fs.readFile(this.rootPath+"/package.json"));
+			if (pkg.overlays) {
+				for (let overlay of pkg.overlays) {
+					let overlayUrl=(new URL(overlay,window.location.href)).toString();
+					console.log("Apply overlay: "+overlayUrl);
+
+					await this.sandbox.commands.run(`download ${overlayUrl} /tmp/overlay.zip`);
+					await this.sandbox.commands.run('unzip /tmp/overlay.zip',{
+						cwd: this.rootPath
+					});
+				}
+			}
+
 			//await this.sandbox.fs.mkdir(this.rootPath+"/node_modules/.tmp", { recursive: true });
+			/*let u=new URL(window.location.href);
+			console.log("u2: "+u);
+
 			await this.sandbox.commands.run('download "http://localhost:5173/pred-test-node_modules.zip"',{
 				cwd: "/tmp"
 			});
 
 			await this.sandbox.commands.run('unzip /tmp/pred-test-node_modules.zip',{
 				cwd: this.rootPath
-			});
+			});*/
 
 			await this.sandbox.commands.run("npm i",{
 				cwd: this.rootPath
