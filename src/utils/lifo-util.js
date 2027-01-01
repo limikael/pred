@@ -8,4 +8,6 @@ export async function sandboxRun(sandbox, cmd, args=[], options={}) {
 	if (result.exitCode !== 0) {
 		throw new Error(result.stderr.trim() || result.stdout.trim() || `Cmd ${cmd} failed, code: ${result.exitCode}`);
 	}
+
+	return result;
 }

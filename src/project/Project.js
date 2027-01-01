@@ -4,14 +4,13 @@ import {Sandbox, watchChanges} from "@lifo-sh/core"
 import {initMockProject, readProjectTree, initGithubProject} from "./project-util.js";
 import PluginChain from "../utils/PluginChain.js";
 import gitCommand from 'lifo-pkg-git';
-//import * as shellModule from "../modules/shell.jsx";
+import {sandboxRun} from "../utils/lifo-util.js";
 
 export default class Project extends AsyncInit {
-	constructor(pathname, {plugins}={}) {
+	constructor(pathname, {plugins, snapshot}={}) {
 		super();
 		this.pathname=pathname;
 		this.rootPath=pathe.join("/projects",this.pathname);
-
 		this.chain=new PluginChain();
 		this.fileTreeChangeTimer=null;
 		this.stopWatchingFileTree=null;
@@ -20,10 +19,11 @@ export default class Project extends AsyncInit {
 
 		for (let plugin of plugins)
 			this.chain.addPlugin(plugin);
+
+		this.snapshot=snapshot;
 	}
 
 	async init() {
-		this.sandbox=await Sandbox.create();
 		let corsProxy="https://cors.isomorphic-git.org";
 		if (import.meta.env && import.meta.env.VITE_GIT_CORS_PROXY)
 			corsProxy=import.meta.env.VITE_GIT_CORS_PROXY;
@@ -34,6 +34,9 @@ export default class Project extends AsyncInit {
 				LIFO_GIT_CORS_PROXY: corsProxy
 			},
 		});
+
+		if (this.snapshot)
+			await this.sandbox.importSnapshot(this.snapshot);
 
 		this.sandbox.commands.register('git',gitCommand);
 
@@ -57,6 +60,20 @@ export default class Project extends AsyncInit {
 			()=>this.handleFileTreeChange(),
 			{root:this.rootPath,exclude:['.git','node_modules']},
 		);
+
+		if (await this.sandbox.fs.exists(pathe.join(this.rootPath,".node_modules.zip"))) {
+			//console.log("unzipping node_modules snapshot");
+			await sandboxRun(this.sandbox,"unzip",[".node_modules.zip"],{
+				cwd: this.rootPath,
+			});
+		}
+
+		let npmRes=await sandboxRun(this.sandbox,"npm",["i"],{cwd: this.rootPath});
+		await sandboxRun(this.sandbox,"zip",[".node_modules.zip","node_modules"],{
+			cwd: this.rootPath,
+		});
+
+		//console.log(npmRes);
 	}
 
 	handleFileTreeChange() {

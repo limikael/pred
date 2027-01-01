@@ -26,6 +26,7 @@ export async function initMockProject(fs, rootPath) {
 
 export async function readProjectTree(fs, rootPath) {
 		const excludedDirectories = new Set(['.git', 'node_modules']);
+		const excludedFiles=[".node_modules.zip"];
 
 		const treePaths = new Set();
 		const readDirectory = async (absolutePath, relativePath = '') => {
@@ -50,7 +51,8 @@ export async function readProjectTree(fs, rootPath) {
 						children: await readDirectory(entryAbsolutePath, path),
 					});
 				} else {
-					items.push({ id: path, label: entry.name, path });
+					if (!excludedFiles.includes(entry.name))
+						items.push({ id: path, label: entry.name, path });
 				}
 			}
 
