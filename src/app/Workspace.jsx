@@ -5,6 +5,7 @@ import Project from "../project/Project.js";
 import { useAsyncMemo, useEventListener, useEventUpdate, useRefresh, useSwr } from '../utils/react-util.jsx';
 import WorkspaceApi from "./WorkspaceApi.js";
 import ShellPlugin from "../modules/ShellPlugin.jsx";
+import PreviewPlugin from "../modules/preview.jsx";
 
 function FileEditor({ value, onChange }) {
 	return (
@@ -100,7 +101,7 @@ function FileEditorWrapper({ project, path, Component }) {
 
 export default function Workspace() {
 	const [project] = useState(() => new Project(window.location.pathname,{
-		plugins: [ShellPlugin]
+		plugins: [ShellPlugin,PreviewPlugin]
 	}));
 	const [tabs, setTabs]=useState([]);
 	const [activeTabId, setActiveTabId]=useState();
