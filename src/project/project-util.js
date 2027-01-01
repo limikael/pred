@@ -16,6 +16,7 @@ export async function initGithubProject(sandbox, repositoryPath, githubProject) 
 export async function initMockProject(fs, rootPath) {
 	await fs.mkdir(rootPath,{recursive: true});
 	await fs.mkdir(pathe.join(rootPath,"src"),{recursive: true});
+	await fs.mkdir(pathe.join(rootPath,"node_modules"),{recursive: true});
 
 	await fs.writeFile(pathe.join(rootPath,"package.json"),JSON.stringify({
 		"name": "mock-project",
