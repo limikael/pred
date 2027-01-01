@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from 'react';
 import { Center, Loader, Stack, Text, Textarea } from '@mantine/core';
 import WorkspaceView from './WorkspaceView.jsx';
 import Project from "../project/Project.js";
-import { useEventUpdate } from '../utils/react-util.jsx';
+import { useAsyncMemo, useEventListener, useEventUpdate, useRefresh, useSwr } from '../utils/react-util.jsx';
 import WorkspaceApi from "./WorkspaceApi.js";
 import ShellPlugin from "../modules/ShellPlugin.jsx";
 
@@ -105,38 +105,19 @@ export default function Workspace() {
 	const [tabs, setTabs]=useState([]);
 	const [activeTabId, setActiveTabId]=useState();
 	const [menuItems, setMenuItems]=useState([]);
-	const [files, setFiles] = useState(null);
-	const [fileTreeError, setFileTreeError] = useState(null);
 	useEventUpdate(project, 'readyStateChange');
+	const refreshFileTree = useRefresh();
+	const asyncFiles = useAsyncMemo(async () => {
+		//console.log("refreshing file tree...");
+
+		await project.initPromise;
+		return project.listFiles();
+	}, [project, refreshFileTree]);
+	const files = useSwr(asyncFiles);
+	useEventListener(project, "fileTreeChange", refreshFileTree);
 	let [workspaceApi]=useState(()=>new WorkspaceApi({project}));
 	project.chain.setHost(workspaceApi);
 	workspaceApi.setState({setTabs,setActiveTabId,menuItems,setMenuItems});
-
-	useEffect(() => {
-		if (project.readyState !== 'ready') return;
-
-		let disposed = false;
-		let requestId = 0;
-		const refreshFileTree = async () => {
-			const currentRequestId = ++requestId;
-			try {
-				const nextFiles = await project.listFiles();
-				if (disposed || currentRequestId !== requestId) return;
-				setFiles(nextFiles);
-				setFileTreeError(null);
-			} catch (error) {
-				if (!disposed && currentRequestId === requestId) setFileTreeError(error);
-			}
-		};
-
-		project.addEventListener('fileTreeChange', refreshFileTree);
-		refreshFileTree();
-
-		return () => {
-			disposed = true;
-			project.removeEventListener('fileTreeChange', refreshFileTree);
-		};
-	}, [project, project.readyState]);
 
 	if (project.readyState === 'error') {
 		return (
@@ -146,19 +127,25 @@ export default function Workspace() {
 		);
 	}
 
-	if (project.readyState !== 'ready' || files === null) {
+	if (files===undefined) {
 		return (
 			<Center h="100dvh">
-				{fileTreeError
-					? <Text c="red">Could not load the project file tree: {String(fileTreeError)}</Text>
-					: <Loader aria-label="Loading project" />}
+				<Loader aria-label="Loading project" />
+			</Center>
+		);
+	}
+
+	if (files instanceof Error) {
+		return (
+			<Center h="100dvh">
+				<Text c="red">Could not load the project file tree: {String(files)}</Text>
 			</Center>
 		);
 	}
 
 	if (!workspaceApi.initialized) {
 		workspaceApi.initialized=true;
-		console.log("initializing workspace view...");
+		//console.log("initializing workspace view...");
 		project.chain.init();
 	}
 

@@ -45,6 +45,7 @@ export default class Project extends AsyncInit {
 	handleFileTreeChange() {
 		clearTimeout(this.fileTreeChangeTimer);
 		this.fileTreeChangeTimer=setTimeout(()=>{
+			//console.log("dispatching fileTreeChange");
 			this.fileTreeChangeTimer=null;
 			this.dispatchEvent(new Event('fileTreeChange'));
 		},50);
