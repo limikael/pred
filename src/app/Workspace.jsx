@@ -129,12 +129,12 @@ export default function Workspace() {
 			}
 		};
 
-		project.addEventListener('file-tree-changed', refreshFileTree);
+		project.addEventListener('fileTreeChange', refreshFileTree);
 		refreshFileTree();
 
 		return () => {
 			disposed = true;
-			project.removeEventListener('file-tree-changed', refreshFileTree);
+			project.removeEventListener('fileTreeChange', refreshFileTree);
 		};
 	}, [project, project.readyState]);
 

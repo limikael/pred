@@ -1,6 +1,6 @@
 import {AsyncInit, pathSplit} from "../utils/js-util.js";
 import pathe from "pathe";
-import {Sandbox} from "@lifo-sh/core"
+import {Sandbox, watchChanges} from "@lifo-sh/core"
 import {initMockProject, readProjectTree} from "./project-util.js";
 import PluginChain from "../utils/PluginChain.js";
 //import * as shellModule from "../modules/shell.jsx";
@@ -12,6 +12,8 @@ export default class Project extends AsyncInit {
 		this.rootPath=pathe.join("/projects",this.pathname);
 
 		this.chain=new PluginChain();
+		this.fileTreeChangeTimer=null;
+		this.stopWatchingFileTree=null;
 		if (!plugins)
 			plugins=[];
 
@@ -33,6 +35,27 @@ export default class Project extends AsyncInit {
 		}
 
 		this.sandbox.cwd=this.rootPath;
+		this.stopWatchingFileTree=watchChanges(
+			this.sandbox.kernel.vfs,
+			()=>this.handleFileTreeChange(),
+			{root:this.rootPath,exclude:['.git','node_modules']},
+		);
+	}
+
+	handleFileTreeChange() {
+		clearTimeout(this.fileTreeChangeTimer);
+		this.fileTreeChangeTimer=setTimeout(()=>{
+			this.fileTreeChangeTimer=null;
+			this.dispatchEvent(new Event('fileTreeChange'));
+		},50);
+	}
+
+	dispose() {
+		this.stopWatchingFileTree?.();
+		this.stopWatchingFileTree=null;
+		clearTimeout(this.fileTreeChangeTimer);
+		this.fileTreeChangeTimer=null;
+		this.sandbox?.destroy();
 	}
 
 	async listFiles() {
