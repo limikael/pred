@@ -5,25 +5,15 @@ import {Terminal} from '@lifo-sh/ui';
 function ShellPanel({ project }) {
 	const terminalContainerRef = useRef(null);
 
-	useEffect(() => {
+	useEffect(()=>{
 		const terminalContainer = terminalContainerRef.current;
 		if (!terminalContainer) return;
 
-		const terminal = new Terminal(terminalContainer);
+		const terminal=new Terminal(terminalContainer);
+		project.sandbox.attach(terminal);
 
-		//project.sandbox.attach(terminal);
-
-		let active = true;
-		let shellHandle = null;
-		project.sandbox.openShell(terminal).then((handle) => {
-			if (active) shellHandle = handle;
-			else handle.close();
-		}).catch((error) => {
-			console.error('Could not open project shell', error);
-		});
 		return () => {
-			active = false;
-			shellHandle?.close();
+			project.sandbox.detach();
 			terminal.dispose();
 		};
 	}, [project]);

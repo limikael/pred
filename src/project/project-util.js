@@ -1,0 +1,50 @@
+import pathe from "pathe";
+
+export async function initMockProject(fs, rootPath) {
+	await fs.mkdir(rootPath,{recursive: true});
+	await fs.mkdir(pathe.join(rootPath,"src"),{recursive: true});
+
+	await fs.writeFile(pathe.join(rootPath,"package.json"),JSON.stringify({
+		"name": "mock-project",
+	}));
+
+	await fs.writeFile(pathe.join(rootPath,"src/hello.js"),`console.log("hello");`);
+}
+
+export async function readProjectTree(fs, rootPath) {
+		const excludedDirectories = new Set(['.git', 'node_modules']);
+
+		const treePaths = new Set();
+		const readDirectory = async (absolutePath, relativePath = '') => {
+			const entries = await fs.readdir(absolutePath);
+			const visibleEntries = entries
+				.filter((entry) => !excludedDirectories.has(entry.name))
+				.sort((left, right) => {
+					if (left.type !== right.type) return left.type === 'directory' ? -1 : 1;
+					return left.name.localeCompare(right.name);
+				});
+
+			const items = [];
+			for (const entry of visibleEntries) {
+				const path = relativePath ? `${relativePath}/${entry.name}` : entry.name;
+				const entryAbsolutePath = `${absolutePath.endsWith('/') ? absolutePath.slice(0, -1) : absolutePath}/${entry.name}`;
+				treePaths.add(path);
+
+				if (entry.type === 'directory') {
+					items.push({
+						id: path,
+						label: entry.name,
+						children: await readDirectory(entryAbsolutePath, path),
+					});
+				} else {
+					items.push({ id: path, label: entry.name, path });
+				}
+			}
+
+			return items;
+		};
+
+		const files = await readDirectory(rootPath);
+		return files;
+
+}

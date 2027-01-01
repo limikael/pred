@@ -21,6 +21,7 @@
     "@tabler/icons-react": "^3.62.0",
     "@xterm/xterm": "^5.5.0",
     "lifo-pkg-git": "^0.6.4",
+    "pathe": "^2.0.3",
     "react": "^19.3.1",
     "react-dom": "^19.3.1",
     "vite": "^8.4.6"

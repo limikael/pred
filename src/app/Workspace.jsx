@@ -103,13 +103,10 @@ export default function Workspace() {
 	const [activeTabId, setActiveTabId] = useState();
 	const [files, setFiles] = useState(null);
 	const [fileTreeError, setFileTreeError] = useState(null);
-	useEventUpdate(project, 'change');
-	useEffect(() => {
-		project.init().catch(() => {});
-	}, [project]);
+	useEventUpdate(project, 'readyStateChange');
 
 	useEffect(() => {
-		if (project.readyState !== 'running') return;
+		if (project.readyState !== 'ready') return;
 
 		let disposed = false;
 		let requestId = 0;
@@ -142,7 +139,7 @@ export default function Workspace() {
 		);
 	}
 
-	if (project.readyState !== 'running' || files === null) {
+	if (project.readyState !== 'ready' || files === null) {
 		return (
 			<Center h="100dvh">
 				{fileTreeError
