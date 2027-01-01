@@ -4,6 +4,7 @@ import WorkspaceView from './WorkspaceView.jsx';
 import Project from "../project/Project.js";
 import { useEventUpdate } from '../utils/react-util.jsx';
 import WorkspaceApi from "./WorkspaceApi.js";
+import ShellPlugin from "../modules/ShellPlugin.jsx";
 
 function FileEditor({ value, onChange }) {
 	return (
@@ -98,12 +99,18 @@ function FileEditorWrapper({ project, path, Component }) {
 }
 
 export default function Workspace() {
-	const [project] = useState(() => new Project(window.location.pathname));
-	const [tabs, setTabs] = useState([]);
-	const [activeTabId, setActiveTabId] = useState();
+	const [project] = useState(() => new Project(window.location.pathname,{
+		plugins: [ShellPlugin]
+	}));
+	const [tabs, setTabs]=useState([]);
+	const [activeTabId, setActiveTabId]=useState();
+	const [menuItems, setMenuItems]=useState([]);
 	const [files, setFiles] = useState(null);
 	const [fileTreeError, setFileTreeError] = useState(null);
 	useEventUpdate(project, 'readyStateChange');
+	let [workspaceApi]=useState(()=>new WorkspaceApi({project}));
+	project.chain.setHost(workspaceApi);
+	workspaceApi.setState({setTabs,setActiveTabId,menuItems,setMenuItems});
 
 	useEffect(() => {
 		if (project.readyState !== 'ready') return;
@@ -149,7 +156,11 @@ export default function Workspace() {
 		);
 	}
 
-	let workspaceApi=new WorkspaceApi({project,setTabs,setActiveTabId});
+	if (!workspaceApi.initialized) {
+		workspaceApi.initialized=true;
+		console.log("initializing workspace view...");
+		project.chain.init();
+	}
 
 	const openFile=(file) => {
 		workspaceApi.openTab({
@@ -167,13 +178,11 @@ export default function Workspace() {
 		if (activeTabId === tabId) setActiveTabId(remaining.at(-1)?.id ?? '');
 	};
 
-	let menuItems=[];
-	project.chain.populateMenuItems(workspaceApi, menuItems);
-
 	const tabViews=tabs.map((tab)=>{
-		let result={Component: FileEditor};
-		project.chain.getTabComponent(workspaceApi,tab,result);
-		const Component = result.Component;
+		let Component=tab.Component;
+		if (!Component)
+			Component=FileEditor;
+
 		const content = tab.type === 'file'
 			? <FileEditorWrapper key={tab.id} project={project} path={tab.path} Component={Component} />
 			: <Component key={tab.id} project={project} {...tab} />;
@@ -185,8 +194,7 @@ export default function Workspace() {
 	});
 
 	const handleMenuAction = (actionId) => {
-		//console.log("menu action: "+actionId);
-		project.chain.handleMenuAction(workspaceApi,actionId);
+		project.chain.handleMenuAction(actionId);
 	};
 
 	return (

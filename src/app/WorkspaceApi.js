@@ -1,8 +1,11 @@
 export default class WorkspaceApi {
-	constructor({project, setTabs, setActiveTabId}) {
-		this.project=project;
-		this.setTabs=setTabs;
-		this.setActiveTabId=setActiveTabId;
+	constructor(initialState={}) {
+		this.setState(initialState)
+	}
+
+	setState(state) {
+		for (let k in state)
+			this[k]=state[k];
 	}
 
 	openTab(tab) {
@@ -11,4 +14,8 @@ export default class WorkspaceApi {
 		this.setActiveTabId(tab.id);
 	}
 
+	addMenuItem(item) {
+		this.menuItems=[...this.menuItems,item];
+		this.setMenuItems(this.menuItems);
+	}
 }

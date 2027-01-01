@@ -32,30 +32,30 @@ function ShellPanel({ project }) {
 	);
 }
 
-export function getTabComponent(workspace, tab, result) {
-	//console.log("get tab comp...", tab);
-
-	if (tab.id=="shell" && tab.type!="file") {
-		//console.log("yes..");
-		result.Component=ShellPanel;
+export default class ShellPlugin {
+	constructor(workspace) {
+		this.workspace=workspace;
 	}
-}
 
-export function populateMenuItems(workspace, items) {
-	items.push({
-		id: 'open-shell', 
-		label: 'Open Shell', 
-		icon: 'terminal',
-		pinned: true
-	});
-}
-
-export function handleMenuAction(workspace, actionId) {
-	if (actionId=="open-shell") {
-		workspace.openTab({
-			id: "shell",
-			label: "Shell",
-			icon: "terminal",
+	async init() {
+		//console.log("init shell, workspace="+this.workspace);
+		this.workspace.addMenuItem({
+			id: 'open-shell', 
+			label: 'Open Shell', 
+			icon: 'terminal',
+			pinned: true
 		});
+	}
+
+	async handleMenuAction(actionId) {
+		//console.log("menu action in shell: "+actionId);
+		if (actionId=="open-shell") {
+			this.workspace.openTab({
+				id: "shell",
+				label: "Shell",
+				icon: "terminal",
+				Component: ShellPanel
+			});
+		}
 	}
 }

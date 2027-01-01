@@ -2,17 +2,21 @@ import {AsyncInit, pathSplit} from "../utils/js-util.js";
 import pathe from "pathe";
 import {Sandbox} from "@lifo-sh/core"
 import {initMockProject, readProjectTree} from "./project-util.js";
-import ModuleChain from "../utils/ModuleChain.js";
-import * as shellModule from "../modules/shell.jsx";
+import PluginChain from "../utils/PluginChain.js";
+//import * as shellModule from "../modules/shell.jsx";
 
 export default class Project extends AsyncInit {
-	constructor(pathname) {
+	constructor(pathname, {plugins}={}) {
 		super();
 		this.pathname=pathname;
 		this.rootPath=pathe.join("/projects",this.pathname);
 
-		this.chain=new ModuleChain();
-		this.chain.addModule(shellModule);
+		this.chain=new PluginChain();
+		if (!plugins)
+			plugins=[];
+
+		for (let plugin of plugins)
+			this.chain.addPlugin(plugin);
 	}
 
 	async init() {
