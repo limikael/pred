@@ -1,16 +1,15 @@
 import {useEffect, useRef} from 'react';
 import {PreviewBrowser} from '@lifo-sh/ui';
-import {useEventUpdate} from "../utils/react-util.jsx";
 import "./preview.css";
 
 function PreviewPanel({project}) {
 	let previewContainerRef=useRef();
-	useEventUpdate(project,"devServerStateChange");
-
-	console.log("dev server state: "+project.devServerState);
 
 	useEffect(() => {
-		project.startDevServer();
+		let disposed=false;
+		project.startDevServer().then(()=>{
+			if (disposed) project.stopDevServer();
+		}).catch((error)=>console.error('Could not start preview server',error));
 
 		const container = previewContainerRef.current;
 		const preview=new PreviewBrowser(container,{
@@ -40,6 +39,7 @@ function PreviewPanel({project}) {
 		container.addEventListener('click', handlePopOut);
 
 		return () => {
+			disposed=true;
 			project.stopDevServer();
 			container.removeEventListener('click', handlePopOut);
 			preview.destroy();

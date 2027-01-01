@@ -4,7 +4,7 @@ import {Sandbox, ServiceWorkerBridge, watchChanges} from "@lifo-sh/core"
 import {initMockProject, readProjectTree, initGithubProject} from "./project-util.js";
 import PluginChain from "../utils/PluginChain.js";
 import gitCommand from 'lifo-pkg-git';
-import {sandboxRun} from "../utils/lifo-util.js";
+import {sandboxRun, sandboxSpawn} from "../utils/lifo-util.js";
 
 export default class Project extends AsyncInit {
 	constructor(pathname, {plugins, snapshot}={}) {
@@ -16,9 +16,7 @@ export default class Project extends AsyncInit {
 		this.stopWatchingFileTree=null;
 		this.previewBridge=null;
 		this.boxId=null;
-		this.devServerState='stopped';
-		this.devServerController=null;
-		this.devServerPid=null;
+		this.devServerProcess=null;
 		if (!plugins)
 			plugins=[];
 
@@ -89,63 +87,17 @@ export default class Project extends AsyncInit {
 		this.boxId=this.previewBridge.boxId;
 	}
 
-	setDevServerState(state) {
-		if (this.devServerState===state) return;
-		this.devServerState=state;
-		this.dispatchEvent(new Event('devServerStateChange'));
-	}
-
-	startDevServer() {
-		if (this.devServerState!=='stopped' || !this.sandbox || !this.rootPath) return;
-		const controller=new AbortController();
-		this.devServerController=controller;
-		this.setDevServerState('starting');
-
-		void (async()=>{
-			try {
-				const registry=this.sandbox.kernel.processRegistry;
-				const existingPids=new Set(registry.getAllPIDs());
-				const result=await this.sandbox.commands.run('npm run dev &',{
-					cwd:this.rootPath,
-					signal:controller.signal,
-				});
-				if (result.exitCode!==0)
-					throw new Error(result.stderr.trim() || result.stdout.trim() || `Dev server command failed (${result.exitCode})`);
-
-				const serverProcess=registry.getAll().find((process)=>
-					!existingPids.has(process.pid) && process.command==='npm' && process.args.slice(1).join(' ')==='run dev'
-				);
-				if (!serverProcess) throw new Error('Could not find the dev server background process');
-				this.devServerPid=serverProcess.pid;
-				if (controller.signal.aborted || this.devServerController!==controller) {
-					registry.kill(serverProcess.pid);
-					return;
-				}
-
-				await this.sandbox.waitForPort(5173,{timeout:30000});
-				if (!controller.signal.aborted && this.devServerController===controller)
-					this.setDevServerState('running');
-			} catch (error) {
-				if (this.devServerController===controller) {
-					this.devServerController=null;
-					this.devServerPid=null;
-					this.setDevServerState('stopped');
-					if (!controller.signal.aborted) console.error('Could not start dev server',error);
-				}
-			}
-		})();
+	async startDevServer() {
+		if (this.devServerProcess) return this.devServerProcess;
+		this.devServerProcess=await sandboxSpawn(this.sandbox,'npm',['run','dev'],{
+			cwd:this.rootPath,
+		});
+		return this.devServerProcess;
 	}
 
 	stopDevServer() {
-		if (this.devServerState==='stopped' || this.devServerState==='stopping') return;
-		this.setDevServerState('stopping');
-		const controller=this.devServerController;
-		const pid=this.devServerPid;
-		this.devServerController=null;
-		this.devServerPid=null;
-		controller?.abort();
-		if (pid!==null) this.sandbox?.kernel.processRegistry.kill(pid);
-		this.setDevServerState('stopped');
+		this.devServerProcess?.kill();
+		this.devServerProcess=null;
 	}
 
 	handleFileTreeChange() {
