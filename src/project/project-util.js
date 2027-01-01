@@ -1,4 +1,17 @@
 import pathe from "pathe";
+import {sandboxRun} from "../utils/lifo-util.js";
+
+export async function initGithubProject(sandbox, repositoryPath, githubProject) {
+	const gitDirectory = `${repositoryPath}/.git`;
+	if (await sandbox.fs.exists(gitDirectory)) {
+		console.log("init git project: pull");
+		await sandboxRun(sandbox,"git",["pull"],{cwd: repositoryPath});
+	} else {
+		console.log("init git project: clone");
+		const remoteUrl = `https://github.com/${githubProject}.git`;
+		await sandboxRun(sandbox,"git",["clone",remoteUrl,repositoryPath]);
+	}
+}
 
 export async function initMockProject(fs, rootPath) {
 	await fs.mkdir(rootPath,{recursive: true});

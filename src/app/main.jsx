@@ -6,12 +6,12 @@ import '@xterm/xterm/css/xterm.css';
 import Workspace from "./Workspace.jsx";
 
 /*
+	<React.StrictMode>
+	</React.StrictMode>
 */
 
 ReactDOM.createRoot(document.getElementById('root')).render(
-	<React.StrictMode>
 		<MantineProvider>
 			<Workspace/>
 		</MantineProvider>
-	</React.StrictMode>
 );
