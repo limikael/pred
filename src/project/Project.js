@@ -7,7 +7,7 @@ import gitCommand from 'lifo-pkg-git';
 import {sandboxRun, sandboxSpawn} from "../utils/lifo-util.js";
 
 export default class Project extends AsyncInit {
-	constructor(pathname, {plugins, snapshot}={}) {
+	constructor(pathname, {plugins, snapshot, serviceWorker}={}) {
 		super();
 		this.pathname=pathname;
 		this.rootPath=pathe.join("/projects",this.pathname);
@@ -24,6 +24,9 @@ export default class Project extends AsyncInit {
 			this.chain.addPlugin(plugin);
 
 		this.snapshot=snapshot;
+		this.enableServiceWorker=serviceWorker;
+		if (this.enableServiceWorker===undefined)
+			this.enableServiceWorker=true;
 	}
 
 	async init() {
@@ -37,7 +40,9 @@ export default class Project extends AsyncInit {
 				LIFO_GIT_CORS_PROXY: corsProxy
 			},
 		});
-		await this.connectPreviewServiceWorker();
+
+		if (this.enableServiceWorker)
+			await this.connectPreviewServiceWorker();
 
 		if (this.snapshot)
 			await this.sandbox.importSnapshot(this.snapshot);
@@ -73,11 +78,11 @@ export default class Project extends AsyncInit {
 		}
 
 		let npmRes=await sandboxRun(this.sandbox,"npm",["i"],{cwd: this.rootPath});
-		await sandboxRun(this.sandbox,"zip",[".node_modules.zip","node_modules"],{
-			cwd: this.rootPath,
-		});
-
-		//console.log(npmRes);
+		if (await this.sandbox.fs.exists(pathe.join(this.rootPath,"node_modules"))) {
+			await sandboxRun(this.sandbox,"zip",[".node_modules.zip","node_modules"],{
+				cwd: this.rootPath,
+			});
+		}
 	}
 
 	async connectPreviewServiceWorker() {

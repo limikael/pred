@@ -2,7 +2,7 @@ import Project from "../src/project/Project.js";
 
 describe("Project",()=>{
 	it("can start",async ()=>{
-		let project=new Project("mock/1");
+		let project=new Project("mock/1",{serviceWorker: false});
 		await project.initPromise;
 		expect(project.readyState).toEqual("ready");
 
