@@ -6,6 +6,7 @@
   "scripts": {
     "dev": "vite",
     "build": "vite build",
+    "build:snapshot": "./scripts/build-snapshot.js",
     "preview": "vite preview",
     "test": "jasmine",
     "test:integration": "jasmine --config=spec/support/jasmine-integration.mjs"

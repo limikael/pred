@@ -1,0 +1,13 @@
+{
+  "name": "pred-box-commands",
+  "version": "1.0.0",
+  "type": "module",
+  "bin": {
+    "plugin-bridge": "src/plugin-bridge-cli.js"
+  },
+  "dependencies": {
+    "resolve-import": "^2.4.0",
+    "resolve-package-path": "^4.0.3",
+    "@mjackson/node-fetch-server": "^0.7.0"
+  }
+}

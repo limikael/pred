@@ -101,7 +101,8 @@ function FileEditorWrapper({ project, path, Component }) {
 
 export default function Workspace() {
 	const [project] = useState(() => new Project(window.location.pathname,{
-		plugins: [ShellPlugin,PreviewPlugin]
+		plugins: [ShellPlugin,PreviewPlugin],
+		snapshotUrl: (new URL("/snapshot.tgz",window.location.href)).toString()
 	}));
 	const [tabs, setTabs]=useState([]);
 	const [activeTabId, setActiveTabId]=useState();

@@ -1,0 +1,8 @@
+{
+	"name": "testproject",
+	"type": "module",
+	"dependencies": {
+		"something": "ver",
+		"somethingelse": "ver"
+	}
+}

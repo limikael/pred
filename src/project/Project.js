@@ -7,7 +7,7 @@ import gitCommand from 'lifo-pkg-git';
 import {sandboxRun, sandboxSpawn} from "../utils/lifo-util.js";
 
 export default class Project extends AsyncInit {
-	constructor(pathname, {plugins, snapshot, serviceWorker}={}) {
+	constructor(pathname, {plugins, snapshot, snapshotUrl, serviceWorker}={}) {
 		super();
 		this.pathname=pathname;
 		this.rootPath=pathe.join("/projects",this.pathname);
@@ -24,6 +24,7 @@ export default class Project extends AsyncInit {
 			this.chain.addPlugin(plugin);
 
 		this.snapshot=snapshot;
+		this.snapshotUrl=snapshotUrl;
 		this.enableServiceWorker=serviceWorker;
 		if (this.enableServiceWorker===undefined)
 			this.enableServiceWorker=true;
@@ -46,6 +47,13 @@ export default class Project extends AsyncInit {
 
 		if (this.snapshot)
 			await this.sandbox.importSnapshot(this.snapshot);
+
+		if (this.snapshotUrl) {
+			console.log("Loading snapshot: "+this.snapshotUrl);
+			let response=await fetch(this.snapshotUrl);
+			let bytes=new Uint8Array(await response.arrayBuffer());
+			await this.sandbox.importSnapshot(bytes);
+		}
 
 		this.sandbox.commands.register('git',gitCommand);
 
